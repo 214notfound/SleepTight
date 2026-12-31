@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="zh-Hans" data-theme="light"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="color-scheme" content="light dark"><title>SleepTight · 晚安花园 | @TITLE@</title>
+<meta name="color-scheme" content="light dark"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23263f37'/%3E%3Cpath fill='%23ffe6a9' d='M15 5a11 11 0 1 0 12 15A10 10 0 0 1 15 5M23 5l1 4 4 1-4 1-1 4-1-4-4-1 4-1Z'/%3E%3C/svg%3E">
+<title>SleepTight · 晚安花园 V1.1 | @TITLE@</title>
 <style>@CSS@</style></head>
 <body class="@ED@" data-page="tonight">
 <div class="shell">

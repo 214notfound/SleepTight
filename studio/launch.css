@@ -29,3 +29,5 @@
 @media(min-width:731px){.desktop-widget{margin-top:70px}.desktop-caption{margin-top:65px}.replay-opening{bottom:22px}}
 @media(max-height:650px){.desktop-widget{margin-top:24px;margin-bottom:22px}.desktop-caption{margin-top:28px;font-size:19px}.desktop-dock{padding:10px}.desktop-bottom p{margin-bottom:8px}}
 @media(prefers-reduced-motion:reduce){.bedtime-notification,.shell.app-arriving{animation:none}.phone-desktop{transition:none}}
+
+@media(min-width:731px){.replay-opening{left:12px;right:auto;bottom:12px}}

@@ -24,8 +24,41 @@ const today=()=>dateKey(new Date());const offsetDate=n=>{let d=new Date();d.setD
 if(!state){state={flowers:[{name:'雏菊',slot:2,date:offsetDate(-6)},{name:'矢车菊',slot:2,date:offsetDate(-5)},{name:'粉风铃',slot:1,date:offsetDate(-4)},{name:'洋甘菊',slot:1,date:offsetDate(-3)},{name:'月光昙花',slot:2,date:offsetDate(-2)},{name:'紫罗兰',slot:7,date:offsetDate(-1)}],session:null,theme:'system',inbox:[],outbox:[],archives:[],gifts:[{name:'月光昙花',slot:2,qty:1}],selected:'21:08'};}
 const persist=()=>{try{localStorage.setItem(storage,JSON.stringify(state))}catch(e){console.warn('本地存储不可用',e)}};
 let page='garden',selectedSlot=2,toastTimer,previewSeed=null;
-function notify(msg){$('#toast').textContent=msg;$('#toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),2600)}
-function go(p){if(state.night?.stage==="asleep")p="tonight";document.body.dataset.page=p;if(!['tonight','garden','collection','bouquet','gifts'].includes(p))p='garden';page=p;$$('.page').forEach(e=>e.classList.toggle('hidden',e.id!==p));$$('.nav').forEach(e=>e.classList.toggle('active',e.dataset.page===p));render();window.scrollTo(0,0)}
+function notify(msg, undo) {
+  const toast = $('#toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  if (undo) {
+    const action = document.createElement('button');
+    action.textContent = '撤销';
+    action.onclick = () => {
+      toast.classList.remove('show');
+      action.remove();
+      undo();
+    };
+    toast.append(action);
+  }
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show');
+    toast.querySelector('button')?.remove();
+  }, undo ? 5000 : 2600);
+}
+function go(p) {
+  if (state.night?.stage === 'asleep') p = 'tonight';
+  if (page === 'garden' && p !== 'garden' && $('#toast button')) {
+    $('#toast').classList.remove('show');
+    $('#toast').replaceChildren();
+    clearTimeout(toastTimer);
+  }
+  document.body.dataset.page = p;
+  if (!['tonight', 'garden', 'collection', 'bouquet', 'gifts'].includes(p)) p = 'garden';
+  page = p;
+  $$('.page').forEach((e) => e.classList.toggle('hidden', e.id !== p));
+  $$('.nav').forEach((e) => e.classList.toggle('active', e.dataset.page === p));
+  render();
+  window.scrollTo(0, 0);
+}
 $$('button[data-page]').forEach(b=>b.onclick=()=>go(b.dataset.page));$$('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));$('.brand').onclick=e=>{e.preventDefault();go('tonight')};
 const mq=matchMedia('(prefers-color-scheme: dark)');function applyTheme(){let dark=state.theme==='dark'||state.theme==='system'&&mq.matches;document.documentElement.dataset.theme=dark?'dark':'light';$('#theme').innerHTML=glyph(state.theme==='system'?'auto':dark?'moon':'sun')+'<span>'+({system:'跟随系统',light:'日间',dark:'夜间'}[state.theme])+'</span>';$('#sceneTime').textContent=dark?'☾  心田 · 月夜':'☀  心田 · 晨光';}
 $('#theme').onclick=()=>{state.theme={system:mq.matches?'light':'dark',light:mq.matches?'system':'dark',dark:mq.matches?'light':'system'}[state.theme];persist();applyTheme()};if(mq.addEventListener)mq.addEventListener('change',applyTheme);else mq.addListener(applyTheme);
@@ -34,7 +67,7 @@ function available(slot){return all.filter(s=>s.slot===slot)}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function modal(html){$('#modalBody').innerHTML=html;if(!$('#modal').open){if(typeof $('#modal').showModal==='function')$('#modal').showModal();else $('#modal').setAttribute('open','')}}
 $('#closeModal').onclick=()=>$('#modal').close();$('#modal').addEventListener('click',e=>{if(e.target===$('#modal'))$('#modal').close()})
-function render(){applyTheme();$('#gardenDate').textContent=new Date().toLocaleDateString('zh-CN',{month:'long',day:'numeric'});$('#flowerCount').textContent=state.flowers.length;$('#mailDot').textContent=state.inbox.some(g=>!g.used)?' ·':'';if(page==='tonight'&&typeof renderFlow==='function')renderFlow();if(page==='garden'){renderPanel();renderWeek()}if(page==='collection')renderCollection();if(page==='bouquet')renderBouquet();if(page==='gifts')renderGifts();setTimeout(drawIcons,0)}
+function render(){applyTheme();$('#gardenDate').textContent=new Date().toLocaleDateString('zh-CN',{month:'long',day:'numeric'});$('#flowerCount').textContent=state.flowers.length;$('#mailDot').textContent=state.inbox.some(g=>!g.used)?' ·':'';if(page==='tonight'&&typeof renderFlow==='function')renderFlow();if(page==='garden'){renderGardenTasks();renderPanel();renderWeek()}if(page==='collection')renderCollection();if(page==='bouquet')renderBouquet();if(page==='gifts')renderGifts();setTimeout(drawIcons,0)}
 function renderPanel(){
  $('#sessionPanel').innerHTML='<p class="eyebrow">我的花园</p><h2>一晚，一朵花</h2><p>每晚都有花开。按时休息、主动收尾，都有更大机会遇见珍稀花种。</p><div class="seed-preview">'+icon(state.flowers.at(-1))+'</div><button class="primary" data-target="tonight">回到今晚</button><button class="secondary" data-target="gifts">种子信箱</button>'
 }

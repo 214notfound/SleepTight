@@ -1,7 +1,7 @@
 // A short simulated delay keeps the opening reproducible during a live demo.
 (()=>{
  const desktop=get('phoneDesktop'), banner=get('bedtimeNotification'), shell=$('.shell'), replay=get('replayOpening');
- let timer, opening=false;
+ let timer, opening=false, replaying=false;
  const mark=glyph('moon');
  $$('.sleeptight-icon').forEach(el=>el.innerHTML=mark);
  function showDesktop(){
@@ -25,14 +25,19 @@
   opening=true;clearTimeout(timer);
   // Return to the two entry choices without deleting notes, flowers or preferences.
   Night.reset();stopVoice();modalClose();
-  Object.assign(N,{stage:'home',trail:[],origin:Date.now(),offset:0,stopped:false,scene:'',until:null});
-  delete N.frozen;persist();go('tonight');
+  // A normal refresh keeps drafts and last night's garden. Replay returns home.
+  if(replaying || !['work','tasks','wait','stop','land','morning'].includes(N.stage)){
+   Object.assign(N,{stage:'home',trail:[],origin:Date.now(),offset:0,stopped:false,scene:'',until:null});
+   delete N.frozen;
+  }
+  replaying=false;
+  persist();go('tonight');checkTime();
   shell.inert=false;desktop.inert=true;desktop.classList.add('is-opening');shell.classList.add('app-arriving');
   timer=setTimeout(()=>{
    desktop.hidden=true;replay.hidden=false;
    $('#guide h1')?.focus({preventScroll:true});
   },matchMedia('(prefers-reduced-motion: reduce)').matches?0:650);
  }
- banner.onclick=openApp;get('desktopApp').onclick=openApp;replay.onclick=showDesktop;
+ banner.onclick=openApp;get('desktopApp').onclick=openApp;replay.onclick=()=>{replaying=true;showDesktop()};
  showDesktop();
 })();

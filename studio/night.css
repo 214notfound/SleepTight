@@ -222,3 +222,228 @@ button:active:not(:disabled){transform:none}
  .B .jump{font-size:14px;padding:12px}.B .mood small{font-size:12px}
 }
 .B[data-step=prepare] .choice+.choice{margin-top:13px}
+
+.bloom .memoRow{justify-content:center;text-align:center}
+.bloom .memoRow>span{flex:0 1 auto;text-wrap:pretty}
+/* Unfinished tasks */
+.B #guide [hidden] {display:none!important}
+.B:is([data-step=work],[data-step=stop]) #guide h1 {margin-bottom:10px}
+.B:is([data-step=work],[data-step=stop]) #guide h1+.desc {font-size:16px;margin:0 0 22px}
+.taskBox {background:var(--paper);border:1px solid var(--line);padding:15px;border-radius:21px;transition:border-color .2s}
+.taskBox:focus-within {border-color:var(--accent)}
+.taskBox textarea {background:transparent;border:0;outline:0;padding:0 2px;resize:none;line-height:1.78;font-size:16px;min-height:85px}
+.taskBox textarea::placeholder {color:var(--muted);opacity:.86}
+.taskTools,.talk,.sample,.taskHint,.starNote {display:flex;align-items:center;gap:8px}
+.taskTools {justify-content:space-between;margin-top:12px}
+.talk,.sample {min-height:44px;border-radius:24px;padding:10px 17px;font-size:15px;justify-content:center}
+.talk {background:var(--accent);color:var(--accent-ink);font-weight:550}
+.sample {color:var(--muted);font-size:13px;padding:8px 6px;gap:4px}
+.talk:hover,.sample:hover {box-shadow:0 0 0 2px var(--line)}
+.sample svg {width:15px}
+.talk[aria-pressed=true] .mark {animation:pulse .7s ease alternate infinite}
+.taskHint,.cutoff {font-size:14px;color:var(--muted);line-height:1.7;margin:17px 0 4px}
+.taskHint .mark {color:var(--gold);fill:color-mix(in srgb,var(--gold) 24%,transparent)}
+.B [data-do=wait] {font-size:13px;margin-top:17px;color:var(--muted)}
+.B [data-do=wait] .mark {width:16px}
+#taskList {max-height:35svh;overflow:auto;overscroll-behavior:contain;padding:2px}
+#taskList .editLine:first-child {margin-top:0}
+.B.litSky #stars {display:none}
+.B.litSky #guide {margin-top:86px}
+.B.litSky #story {padding-top:18px}
+.constellation {position:absolute;top:-120px;height:85px;width:100%;left:0}
+.constellation>svg {height:100%;width:100%;overflow:visible;filter:drop-shadow(0 0 3px #ffdc85)}
+.constellation polyline {fill:none;stroke:#fff1beb0;stroke-dasharray:2 4;stroke-width:1;vector-effect:non-scaling-stroke;animation:unfold 1.2s ease both}
+@keyframes unfold {0%,22%{opacity:0}100%{opacity:1}}
+.constellation button {position:absolute;width:40px;height:40px;padding:0;translate:-50% -50%;color:#fff7db}
+.constellation .mark {height:33px;width:33px;stroke-width:.8;fill:#ffe9a0;filter:drop-shadow(0 0 5px #ffe299) drop-shadow(0 0 12px #ffd16a);animation:starUp .9s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(min(var(--i),8)*.11s)}
+.constellation button:hover .mark {scale:1.2}
+@keyframes starUp {from{opacity:0;translate:0 55px;scale:.3}75%{scale:1.2}to{opacity:1;translate:0 0;scale:1}}
+.starNotes {margin-bottom:9px;max-height:30svh;overflow:auto}
+.starNote {width:100%;min-height:46px;font-size:16px;text-align:left;color:var(--ink);padding:9px 0;border-top:1px solid var(--line);gap:12px}
+.starNote span {flex:1;overflow-wrap:anywhere;min-width:0;line-height:1.6}
+.starNote svg:first-child {color:var(--gold);fill:color-mix(in srgb,var(--gold) 35%,transparent)}
+.starNote svg:last-child {width:15px;color:var(--muted)}
+.starNote:hover {color:var(--accent)}
+@media(max-width:730px) {
+ .B:is([data-step=work],[data-step=stop],[data-step=tasks]) #story {padding-top:clamp(28px,8svh,80px)}
+ .B:is([data-step=work],[data-step=stop]) #guide h1+.desc {font-size:15px;margin-bottom:17px}
+ .B:is([data-step=work],[data-step=stop],[data-step=tasks]) #guide h1 {font-size:clamp(19px,5.55vw,24px)}
+ .taskBox {padding:13px}
+ .taskHint {font-size:13px;gap:5px}
+ .talk {font-size:14px;padding:9px 13px;gap:6px}
+ .sample {font-size:12px;padding:7px 2px}
+ .B.litSky #guide {margin-top:clamp(85px,13svh,135px)}
+ .B.litSky #story {padding-top:10px}
+ .constellation {top:-103px}
+}
+@media(max-width:365px){
+ .talk {font-size:13px;padding:8px 11px}
+ .taskBox {padding:10px}
+ .sample .mark {display:none}
+ .taskHint {font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){.constellation *,.talk[aria-pressed=true] .mark{animation:none!important}}
+.skyWindow {position:absolute;top:-120px;width:100%;height:90px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+.skyWindow .constellation {position:relative;top:0;height:85px}
+@media(max-width:730px){.skyWindow{top:-103px}}
+
+/* Star notes, suspended above the flower field after waking. */
+#gardenTasks:not([hidden]) {
+  position: absolute;
+  inset: 55px 3% 46%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  align-content: flex-start;
+  gap: 0 12px;
+  padding: 0 2px 8px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #516e795e transparent;
+  container-type: inline-size;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 13px), transparent);
+  padding-bottom: 16px;
+}
+.skyTag {
+  --thread: 44px;
+  --tag-paper: #f7e9c9;
+  --tag-ink: #473c28;
+  --tag-check: #49614c;
+  --tag-edge: #af8c5390;
+  display: flex;
+  align-items: center;
+  position: relative;
+  max-width: min(100%, 280px);
+  min-width: 0;
+  margin-top: var(--thread);
+  color: var(--tag-ink);
+  background-color: var(--tag-paper);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='135' height='105'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78 .58' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23grain)' opacity='.23'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse at 32% 25%, #fff8dc94, transparent 74%),
+    linear-gradient(175deg, #c098480b, transparent 62%, #aa75371a);
+  background-blend-mode: multiply, normal, normal;
+  border: 1px solid var(--tag-edge);
+  border-radius: 7px 6px 8px 5px;
+  box-shadow: 0 4px 9px #32271124, 0 1px 1px #48341a1f,
+    inset 0 1px 0 #fff8dc99, inset 0 0 6px #ad7e3421;
+}
+.skyTag:nth-child(3n+2) { --thread: 64px }
+.skyTag:nth-child(3n) { --thread: 36px }
+.skyTag::before {
+  content: '';
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  width: 1px;
+  height: calc(var(--thread) - 14px);
+  background: linear-gradient(#fff5cb, #fffce9);
+  box-shadow: 0 0 2px #60410750;
+}
+.skyTag::after {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #947340;
+  border: 1px solid #f6dfab;
+  box-shadow: 0 0 0 1px #b3935d91;
+  pointer-events: none;
+}
+.skyTag i {
+  position: absolute;
+  top: calc(0px - var(--thread));
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.skyTag i .mark {
+  width: 18px;
+  height: 18px;
+  color: #fff8d8;
+  fill: #ffe1a1;
+  stroke-width: 1.3;
+  filter: drop-shadow(0 1px 2px #85613377) drop-shadow(0 0 4px #fff9d6);
+}
+.skyText {
+  font-size: 15.5px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  padding: 12px 1px 10px 16px;
+  color: inherit;
+  border-radius: 7px 0 0 5px;
+}
+.skyCheck {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 46px;
+  padding: 0;
+  border-radius: 50%;
+}
+.skyCheck .mark {
+  padding: 2px;
+  border-radius: 50%;
+  color: var(--tag-check);
+  background: #fff9df47;
+  width: 18px;
+  height: 18px;
+  border: 1px solid color-mix(in srgb, var(--tag-check) 62%, transparent);
+  stroke-width: 2.3;
+}
+.skyCheck:is(:hover,:focus-visible) .mark { background: var(--tag-check); color: var(--tag-paper) }
+[data-theme=dark] .skyTag {
+  --tag-paper: #decca8;
+  --tag-ink: #382e20;
+  --tag-check: #3c503f;
+  --tag-edge: #b49b73;
+}
+.skyText:hover {text-decoration:underline;text-underline-offset:3px}
+#toast.show button {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  padding: 4px 6px;
+  margin-left: 10px;
+  pointer-events: auto;
+}
+@container (max-width:560px) {
+  .skyTag {max-width: calc(50% - 6px)}
+  .skyTag:only-child {max-width: 96%}
+  .skyTag:nth-child(n) {--thread: 29px}
+  .skyTag:nth-child(even) {--thread: 39px}
+  .skyText {font-size: 14px; padding: 11px 1px 9px 11px}
+  .skyCheck {width: 36px; height: 42px}
+  .skyCheck .mark {width:17px;height:17px}
+}
+@media (max-width:680px) {
+  #gardenTasks:not([hidden]) {inset: 55px 8px 38%; column-gap: 8px}
+  .skyTag:nth-child(n) {--thread: 23px}
+  .skyTag:nth-child(even) {--thread: 30px}
+  .skyTag {max-width: calc(50% - 4px)}
+  .skyTag:first-child:nth-last-child(3) {max-width: 55%}
+  .skyTag:first-child:nth-last-child(3) + .skyTag {max-width: calc(45% - 8px)}
+  .skyTag:nth-child(3):last-child {max-width: 92%}
+  .skyText {font-size: clamp(13px,3.58vw,14px)}
+  .skyTag i .mark {width:15px;height:15px}
+  .skyTag::before {height: calc(var(--thread) - 11px)}
+}
+.B:is([data-step=work],[data-step=stop]) #guide h1 {
+  font-size: clamp(19px, 5.6vw, 26px);
+  line-height: 1.45;
+}
+@media (max-width:365px) {
+ .B:is([data-step=work],[data-step=stop]) #guide h1 {font-size:clamp(17px,5.35vw,19px)}
+ .B:is([data-step=work],[data-step=stop]) #guide h1+.desc {font-size:14px}
+}
