@@ -26,7 +26,7 @@
   // Return to the two entry choices without deleting notes, flowers or preferences.
   Night.reset();stopVoice();modalClose();
   // A normal refresh keeps drafts and last night's garden. Replay returns home.
-  if(replaying || !['work','tasks','wait','stop','land','morning'].includes(N.stage)){
+  if(replaying || !['workChoice','focus','focusDone','work','tasks','wait','stop','land','morning'].includes(N.stage)){
    Object.assign(N,{stage:'home',trail:[],origin:Date.now(),offset:0,stopped:false,scene:'',until:null});
    delete N.frozen;
   }

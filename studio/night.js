@@ -48,7 +48,8 @@ function backdrop(){
  const spots=B? (innerWidth<731?[[52,34],[76,22],[36,17],[88,38],[64,12],[9,43],[26,45],[43,49]]:[[14,38],[32,21],[7,25],[34,39],[9,14],[39,31],[27,48],[28,14]]):[[19,31],[52,23],[73,35],[28,46],[82,51],[43,37],[12,58],[64,55]];
  $('#stars').innerHTML=morning||N.stage==='asleep'?'':N.notes.slice(0,8).map((t,i)=>`<button class="saved" aria-label="查看第${i+1}颗星" title="${esc(t)}" data-do="edit:${i}" style="left:${spots[i][0]}%;top:${spots[i][1]}%">${glyph('star')}</button>`).join('')
 }
-const scenes=['事情没做完，还想继续','今天在瞎忙，没顾上自己','明天的事太难，不想面对','刷手机停不下来','心情不好，不想睡'];
+const sceneIds=['unfinished','unproductive','tomorrow_anxiety','low_mood'];
+const scenes=['事情没做完，还想继续','今天在瞎忙，过得没有意义','明天的事太难，不想面对','心情不好，不想睡'];
 const reasons=[
  ['总有临时的事打断我','我今天到底忙了些什么？','你本来想推进自己的事，时间却被一件件临时的事分走了。','今天被打断了很多次。我依然知道自己想把时间用在哪里。','明天开始忙之前，先留十分钟做我最想做的事。'],
  ['没给自己留一点时间','今天还没有一点时间属于我。','现在去睡，今天就真没剩下属于你的时间了。难怪你舍不得。','我想有一点自己的时间。这个需要值得认真对待。','明天晚饭后，给自己留十五分钟，想怎么过都行。'],
@@ -127,7 +128,7 @@ function taskEntry() {
     '<div id="voiceStatus" role="status"></div>'+
     '<div class="taskHint">'+glyph('star')+'<span>一件事，一颗星。明早醒来，再接着做。</span></div>'+
     '<button class="btn" data-do="parseTasks" '+(!N.draft.trim()?'hidden':'')+'>看看明天的清单'+glyph('arrow')+'</button>'+
-    (N.stopped ? '<p class="cutoff">已经到 '+G.start+' 了。事情重要，身体也重要，今晚就先停在这里。</p>' : delayOption());
+    (N.stopped ? '<p class="cutoff">已经到 '+G.start+' 了。事情重要，身体也重要，今晚就先停在这里。</p>' : '');
 }
 function reviewTasks(raw) {
   const list = splitTomorrow(raw);
@@ -224,11 +225,17 @@ function current(){
   return heading('是什么让你还不想睡？','选最接近的一项就好。')+scenes.map((s,i)=>
    button('scene:'+i,'<span>'+s+(subtitles[i]?'<small>'+subtitles[i]+'</small>':'')+'</span>'+glyph('right'),'jump mood')).join('')
  }
- case 'work':
+ case 'workChoice':
+      return heading('这件事，今晚怎么收尾？')+
+        choice('focus','clock','我再做一会儿','只做眼前这一件，到点就停')+
+        choice('writeTomorrow','star','记下来，明天再做','把没做完的事变成星星');
+    case 'focus':return focusSetup();
+    case 'focusDone':return focusFinished();
+    case 'work':
  case 'stop':return taskEntry();
  case 'tasks':return taskReview();
- case 'wait':return tag('只收尾，不再开新任务','clock')+heading('做到这里，就停下来。','给自己留到 '+clock(N.until)+'。到点会结束续时，未完成的部分可以留给明天。')+`<div class="bigclock" id="remaining"></div>`+button('stopNow','现在就收尾')+alt('fast','演示 · 快进到 '+clock(N.until),'play')+(N.until<start()?alt('target','演示 · 到目标时间 '+G.start):'');
- case 'why':return tag('今天在瞎忙','heart')+heading(sceneIntro,B?'挑一句就好，不用解释。':'没做完想做的事，或者没顾上自己，都可以在这里说。')+reasons.map((t,i)=>jump('reason:'+i,t[B?1:0])).join('');
+ case 'wait':return focusCountdown();
+    case 'why':return tag('今天在瞎忙','heart')+heading(sceneIntro,B?'挑一句就好，不用解释。':'没做完想做的事，或者没顾上自己，都可以在这里说。')+reasons.map((t,i)=>jump('reason:'+i,t[B?1:0])).join('');
  case 'reframe':
  if(B&&!N.longForm)return tag('给自己的回信','heart')+'<p class="caption">“'+esc(r[1])+'”</p><h1 tabindex="-1" id="reflection">'+r[2]+'</h1><div class="sheet"><small>我想对自己说</small><br>'+esc(r[3])+'</div>'+button('short','选一句留给明早','btn','star')+alt('long','我还想聊聊今天')+alt('landing','今晚就到这里');
  return tag(B?'换一句说给自己听':'回望今天','heart')+`<h1 tabindex="-1" id="reflection">${r[2]}</h1>`+(B?`<div class="sheet">“${r[1]}”</div>`:'')+memo('想想实际发生了什么（可跳过）',N.reason===1?'今天最想留给自己的一刻是…':'原本想做什么，后来发生了什么？',N.feedback)+button('affirm',B?'试着换个说法':'对自己说句公道话')+alt('landing','今晚不想再想了');
@@ -240,21 +247,47 @@ function current(){
  case 'morning':return `<div class="bloom">${artwork(N.flower.name,N.flower.slot)}${tag('清晨的花园'+(N.flower.rare?' · 珍稀花种':''),'sun')}${heading('早安，'+esc(N.flower.name)+'开了。')}${N.notes.length?'<p class="desc">昨晚留给今天的事</p>'+noteRows():'<p class="desc">昨晚没有留下事项。慢慢开始新的一天吧。</p>'}${button('garden','去心田看花','btn','leaf')}${alt('restart','演示 · 再试一晚')}</div>`;
  }
 }
-function delayOption() {
-  return N.stopped || now() >= start()
-    ? ''
-    : alt(
-        'wait',
-        '再收尾 ' + Math.min(10, Math.ceil(start() - now())) + ' 分钟，最晚 ' + G.start + ' 停',
-        'clock',
-      );
+// The timer shares the night's absolute clock, including midnight and time spent away.
+function focusSetup() {
+  const duration=N.focusMinutes ?? 10;
+  return heading('只专注这一件事。','选一段时间，到点就收尾。')+
+    '<label class="focusLabel" for="focusTask">想把哪件事做完？<small>选填</small></label>'+
+    '<input type="text" id="focusTask" maxlength="80" placeholder="比如，改完方案的最后一页" value="'+esc(N.focusTask||'')+'">'+
+    '<div class="focusLabel" id="focusLabel">再做多久？</div>'+
+    '<div class="focusTimes" role="group" aria-labelledby="focusLabel">'+
+    [5,10,15].map(m=>'<button data-do="minutes:'+m+'" aria-pressed="'+(duration===m)+'">'+m+' 分钟</button>').join('')+
+    '<label><input type="text" inputmode="numeric" maxlength="2" id="customMinutes" aria-label="自定义分钟数" placeholder="自定义" value="'+([5,10,15].includes(duration)?'':duration||'')+'"><span>分</span></label></div>'+
+    '<p id="focusInfo" role="status"></p>'+button('startFocus','开始专注','btn','clock');
+}
+function updateFocusInfo() {
+  const m=N.focusMinutes ?? 10;
+  const valid=Number.isInteger(m)&&m>=1&&m<=60;
+  const until=now()+m;
+  const info=!valid?'请输入 1 到 60 之间的整数分钟。':
+    until>=start()?'离睡觉时间不远了，最晚到 '+G.start+' 就停。':
+    '预计 '+clock(until)+' 收尾，最晚不超过 '+G.start+'。';
+  if ($('#focusInfo').textContent!==info) $('#focusInfo').textContent=info;
+  $('[data-do="startFocus"]').disabled=!valid;
+}
+function focusCountdown() {
+  return heading('做到这里，就停下来。','给自己留到 '+clock(N.until)+'。到点就休息，没做完的可以留到明天。')+
+    (N.focusTask?'<div class="focusSubject">'+glyph('leaf')+'<span>'+esc(N.focusTask)+'</span></div>':'')+
+    '<div class="bigclock" role="timer" aria-label="剩余时间" id="remaining"></div>'+
+    button('stopNow','现在就收尾')+
+    alt('fast','演示 · 快进到 '+clock(N.until),'play')+
+    (N.until<start()?alt('target','演示 · 到目标时间 '+G.start):'');
+}
+function focusFinished() {
+  return heading(N.stopped?'到睡觉时间了。':'时间到了，今晚就到这里。',N.stopped?
+    '事情重要，身体也重要。先好好睡一觉，明天再继续。':'现在可以安心睡了。还有没做完的，也可以先记下来。')+
+    button('sleep','安心入睡','btn','moon')+alt('saveRest','记下没做完的事，明天再做','star');
 }
 
 function renderFlow() {
   if (page !== 'tonight') return;
   document.body.dataset.step = N.stage;
   document.body.classList.toggle('litSky', Boolean(N.stage==='land' && N.starBatch && N.notes.length));
-  const hide = ['dialogue', 'home', 'morning', 'asleep', 'wait', 'land', 'ready'].includes(N.stage);
+  const hide = ['dialogue', 'home', 'morning', 'asleep', 'wait', 'focusDone', 'land', 'ready'].includes(N.stage);
   const bar = hide
     ? ''
     : `<div class="toolbar">${button('back', '返回', 'flat', 'back')}${button('sleep', direct, 'flat', 'moon')}</div>`;
@@ -283,6 +316,7 @@ function jumpTo(v, back = false) {
   if (!back && N.stage !== v && !['wait', 'stop', 'asleep', 'morning', 'land'].includes(N.stage))
     N.trail.push(N.stage);
   if (['home', 'land', 'asleep', 'morning'].includes(v)) N.trail = [];
+  if (v==='focusDone') N.trail=[];
   if (v==='stop') N.trail=['home','prepare','scenes'];
   N.stage = v;
   persist();
@@ -291,6 +325,7 @@ function jumpTo(v, back = false) {
 function updateClock() {
   $('#mock').innerHTML =
     glyph('play') + '<span>演示 · ' + (N.stage === 'morning' ? '07:30' : clock(now())) + '</span>';
+  if (N.stage==='focus' && $('#focusInfo')) updateFocusInfo();
   if (N.stage === 'wait' && $('#remaining')) {
     const sec = Math.max(0, Math.ceil((N.until - now()) * 60));
     $('#remaining').textContent =
@@ -301,6 +336,12 @@ function checkTime() {
   updateClock();
   if (N.stage === 'asleep' || N.stage === 'morning') return false;
   if (N.scene === 'unfinished' && !N.stopped && now() >= start()) {
+    if (['wait','focus','workChoice','focusDone'].includes(N.stage)) {
+      N.stopped=true;
+      N.until=null;
+      jumpTo('focusDone');
+      return true;
+    }
     if (N.stage === 'work' && $('#writing')) N.draft = $('#writing').value;
     N.stopped = true;
     N.until = null;
@@ -313,7 +354,6 @@ function checkTime() {
     if (voice && N.stage==='work') {
       const captured=voice;
       $('#voiceStatus').textContent='到休息时间了，先把刚才说的记下来。';
-      $('[data-do="wait"]')?.remove();
       captured.stop();
       return true;
     }
@@ -322,8 +362,7 @@ function checkTime() {
   }
   if (N.stage === 'wait' && now() >= N.until) {
     N.until = null;
-    jumpTo('work');
-    notify('收尾时间到了，先把进度记下来。');
+    jumpTo('focusDone');
     return true;
   }
   return false;
@@ -378,6 +417,7 @@ function steps(list){
  N.steps=list.map(text=>({text,done:false}));N.idx=0;jumpTo('confirm')
 }
 function plant(){
+ N.until=null;N.focusTask="";delete N.focusMinutes;
  if(!N.flower){
  const m=now(), slot=Math.max(0,timeSlot(clock(Math.max(1200,Math.min(m,1739)))));
  const onTime=m<end()+1, chance=.12+(onTime?.22:0)+((N.notes.length||N.reflected) ? .12 : 0);
@@ -621,6 +661,12 @@ function listen(id, trigger) {
 }
 document.addEventListener('input', (e) => {
   const el = e.target;
+  if (el.id==='focusTask') N.focusTask=el.value;
+  if (el.id==='customMinutes') {
+    N.focusMinutes=/^[0-9]{1,2}$/.test(el.value)?Number(el.value):0;
+    $$('.focusTimes button').forEach(b=>b.setAttribute('aria-pressed','false'));
+    updateFocusInfo();
+  }
   if (el.hasAttribute('data-row')) {
     if (N.stage==='tasks') N.pending[+el.dataset.row].text=el.value;
     else N.steps[+el.dataset.row].text=el.value;
@@ -647,7 +693,7 @@ document.addEventListener('click', (e) => {
   const [a, k] = btn.dataset.do.split(':'),
     i = Number(k),
     value = () => $('#writing')?.value.trim() || '';
-  if (a !== 'sleep' && checkTime()) return;
+  if (a !== 'sleep' && a !== 'stopNow' && checkTime()) return;
   switch (a) {
     case 'demo':
       return demo();
@@ -773,7 +819,7 @@ document.addEventListener('click', (e) => {
       persist();
       return renderFlow();
     case 'scene':
-      if(i>=2){jumpTo('dialogue');Night.enter(Night.ids[i-2]);return}
+      if(i>=2){jumpTo('dialogue');Night.enter(sceneIds[i]);return}
       N.scene = i === 0 ? 'unfinished' : 'unproductive';
       N.draft = '';
       N.pending = [];
@@ -784,21 +830,37 @@ document.addEventListener('click', (e) => {
           N.stopped = true;
           return jumpTo('stop');
         }
-        return jumpTo('work');
+        return jumpTo('workChoice');
       }
       return jumpTo('why');
     case 'target':
       return forward(start());
     case 'late':
       return forward(end() + 15);
-    case 'wait':
-      N.until = Math.min(now() + 10, start());
+    case 'writeTomorrow':
+      return jumpTo('work');
+    case 'focus':
+      return jumpTo('focus');
+    case 'minutes':
+      N.focusMinutes=i;
+      $('#customMinutes').value='';
+      $$('.focusTimes button').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
+      persist();
+      return updateFocusInfo();
+    case 'startFocus': {
+      const duration=N.focusMinutes ?? 10;
+      if (!Number.isInteger(duration)||duration<1||duration>60) return;
+      N.focusTask=$('#focusTask').value.trim();
+      N.until=Math.min(now()+duration,start());
       return jumpTo('wait');
+    }
     case 'fast':
       return forward(N.until);
     case 'stopNow':
-      N.until = null;
-      return jumpTo('work');
+      return plant();
+    case 'saveRest':
+      if (!N.draft) N.draft=(N.focusTask||'').trim();
+      return jumpTo(N.stopped?'stop':'work');
     case 'short':
       N.kind = reasons[N.reason][3];
       N.reflected = true;
@@ -865,7 +927,7 @@ document.addEventListener('click', (e) => {
       return;
   }
 });
-window.SleepTightFlow={getState:()=>structuredClone(N),sceneIds:['unfinished','unproductive','tomorrow_anxiety','scrolling','low_mood']};
+window.SleepTightFlow={getState:()=>structuredClone(N),sceneIds:sceneIds.slice()};
 if(N.stage==='dialogue'){N.stage='scenes';N.trail=['home','prepare']}
 go('tonight');checkTime();setInterval(checkTime,500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkTime()});

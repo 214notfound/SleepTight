@@ -175,12 +175,12 @@ button:active:not(:disabled){transform:none}
 .B .choice .medal,.B .choice:not(.major) .medal{background:#46685d19;color:#3c6255}
 [data-theme=dark] .B .choice,[data-theme=dark] .B .choice:not(.major){background:#193245dc;color:#fff8e7;border-color:#fff6}
 [data-theme=dark] .B .choice .medal,[data-theme=dark] .B .choice:not(.major) .medal{color:#f1ecd5;background:#f9edcd20}
-.B[data-step=prepare] #guide h1{margin:13px 0 25px;font-size:clamp(23px,2vw,28px);line-height:1.48;text-align:center}
-.B[data-step=prepare] .choice,.B[data-step=prepare] .choice:not(.major){background:color-mix(in srgb,var(--soft) 43%,var(--paper));color:var(--ink);border:1px solid var(--line);max-width:none;border-radius:20px;box-shadow:none;padding:17px;gap:14px}
-.B[data-step=prepare] .choice .medal,.B[data-step=prepare] .choice:not(.major) .medal{background:color-mix(in srgb,var(--accent) 10%,var(--paper));color:var(--accent)}
-.B[data-step=prepare] .choice small{color:var(--muted);opacity:1}
-.B[data-step=prepare] .choice:hover{background:var(--soft)}
-.B[data-step=prepare] .choice>svg{color:var(--muted)}
+.B:is([data-step=prepare],[data-step=workChoice]) #guide h1{margin:13px 0 25px;font-size:clamp(23px,2vw,28px);line-height:1.48;text-align:center}
+.B:is([data-step=prepare],[data-step=workChoice]) .choice,.B:is([data-step=prepare],[data-step=workChoice]) .choice:not(.major){background:color-mix(in srgb,var(--soft) 43%,var(--paper));color:var(--ink);border:1px solid var(--line);max-width:none;border-radius:20px;box-shadow:none;padding:17px;gap:14px}
+.B:is([data-step=prepare],[data-step=workChoice]) .choice .medal,.B:is([data-step=prepare],[data-step=workChoice]) .choice:not(.major) .medal{background:color-mix(in srgb,var(--accent) 10%,var(--paper));color:var(--accent)}
+.B:is([data-step=prepare],[data-step=workChoice]) .choice small{color:var(--muted);opacity:1}
+.B:is([data-step=prepare],[data-step=workChoice]) .choice:hover{background:var(--soft)}
+.B:is([data-step=prepare],[data-step=workChoice]) .choice>svg{color:var(--muted)}
 .B[data-step=routine] #guide h1{text-align:center;font-size:clamp(22px,1.85vw,26px);margin:16px 0 23px}
 .ritualBox{border-radius:21px;border:1px solid var(--line);padding:20px 18px 17px;text-align:center;background:color-mix(in srgb,var(--paper) 55%,var(--soft))}
 .ritualBox ol{display:flex;align-items:center;justify-content:center;list-style:none;flex-wrap:wrap;gap:9px 0;padding:0;margin:2px 0 19px;font-size:16px}
@@ -206,22 +206,22 @@ button:active:not(:disabled){transform:none}
 @media(max-width:730px){
  .B #guide h1{font-size:22px}.B #guide .homeTitle h1{font-size:clamp(22px,7.3vw,37px)}
  .B .homeTitle .tag{font-size:14px}.B .jump{font-size:15px;padding:13px 15px}
- .B[data-step=prepare] .choice,.B[data-step=prepare] .choice:not(.major){padding:15px 13px;gap:11px}
- .B[data-step=prepare] #guide h1{margin-bottom:21px}
+ .B:is([data-step=prepare],[data-step=workChoice]) .choice,.B:is([data-step=prepare],[data-step=workChoice]) .choice:not(.major){padding:15px 13px;gap:11px}
+ .B:is([data-step=prepare],[data-step=workChoice]) #guide h1{margin-bottom:21px}
  .B[data-step=routine] #guide h1{font-size:22px;margin:12px 0 19px}
  .ritualBox{padding:17px 14px 14px}.ritualBox ol{font-size:15px;margin-bottom:17px}.ritualBox h2{font-size:16px}.ritualBox p{font-size:13px}
  .B[data-step=routine] #guide{padding:15px 17px 18px}
  .B .choices .choice{padding-inline:14px;gap:12px}
 }
 @media(max-width:365px){
- .B[data-step=prepare] .choice,.B[data-step=prepare] .choice:not(.major){padding:13px 10px;gap:9px}
- .B[data-step=prepare] .choice .medal{width:35px;height:35px}
+ .B:is([data-step=prepare],[data-step=workChoice]) .choice,.B:is([data-step=prepare],[data-step=workChoice]) .choice:not(.major){padding:13px 10px;gap:9px}
+ .B:is([data-step=prepare],[data-step=workChoice]) .choice .medal{width:35px;height:35px}
  .B[data-step=routine] #guide{padding-inline:12px}
  .ritualBox{padding-inline:11px}.ritualBox li+li:before{margin-left:7px}
  .B .choice strong{font-size:15px}.B .choice small{font-size:12px}
  .B .jump{font-size:14px;padding:12px}.B .mood small{font-size:12px}
 }
-.B[data-step=prepare] .choice+.choice{margin-top:13px}
+.B:is([data-step=prepare],[data-step=workChoice]) .choice+.choice{margin-top:13px}
 
 .bloom .memoRow{justify-content:center;text-align:center}
 .bloom .memoRow>span{flex:0 1 auto;text-wrap:pretty}
@@ -243,8 +243,6 @@ button:active:not(:disabled){transform:none}
 .talk[aria-pressed=true] .mark {animation:pulse .7s ease alternate infinite}
 .taskHint,.cutoff {font-size:14px;color:var(--muted);line-height:1.7;margin:17px 0 4px}
 .taskHint .mark {color:var(--gold);fill:color-mix(in srgb,var(--gold) 24%,transparent)}
-.B [data-do=wait] {font-size:13px;margin-top:17px;color:var(--muted)}
-.B [data-do=wait] .mark {width:16px}
 #taskList {max-height:35svh;overflow:auto;overscroll-behavior:contain;padding:2px}
 #taskList .editLine:first-child {margin-top:0}
 .B.litSky #stars {display:none}
@@ -446,4 +444,31 @@ button:active:not(:disabled){transform:none}
 @media (max-width:365px) {
  .B:is([data-step=work],[data-step=stop]) #guide h1 {font-size:clamp(17px,5.35vw,19px)}
  .B:is([data-step=work],[data-step=stop]) #guide h1+.desc {font-size:14px}
+}
+/* One last task before bed */
+.B[data-step=workChoice] #guide h1{font-size:clamp(19px,5.1vw,24px);text-wrap:balance}
+.focusLabel{display:flex;align-items:center;gap:8px;font-weight:550;margin:20px 0 10px}
+.focusLabel small{font-size:12px;color:var(--muted);font-weight:400}
+#focusTask,.focusTimes>*{background:var(--paper);border:1px solid var(--line);border-radius:14px;color:var(--ink)}
+#focusTask{width:100%;padding:13px;font-size:16px}
+.focusTimes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.focusTimes>*{display:flex;align-items:center;justify-content:center;min-height:46px;padding:0;font-size:14px}
+.focusTimes button[aria-pressed=true],.focusTimes label:focus-within,.focusTimes label:has(input:not(:placeholder-shown)){
+  color:var(--accent);border-color:var(--accent);background:var(--soft);font-weight:600
+}
+.focusTimes #customMinutes{width:2.4em;min-width:0;padding:0;background:transparent;color:inherit;border:0;font-size:16px;text-align:center;outline:none}
+#focusInfo{color:var(--muted);margin:13px 0 20px;font-size:13px;line-height:1.7}
+[data-do=startFocus]:disabled{opacity:.55}
+.focusSubject{display:flex;align-items:center;gap:8px;color:var(--accent);overflow-wrap:anywhere;line-height:1.6}
+.B #remaining{font-variant-numeric:tabular-nums;font-size:clamp(44px,11vw,54px);line-height:1.2;margin:20px 0 24px;letter-spacing:.02em}
+@media(max-width:365px){.focusTimes{gap:4px}.focusTimes>*{font-size:13px;border-radius:11px}.focusTimes #customMinutes{width:2.1em}}
+.focusTimes #customMinutes:placeholder-shown{width:100%}
+.focusTimes #customMinutes:placeholder-shown+span{display:none}
+.focusTimes #customMinutes::placeholder{font-size:14px;color:var(--muted);opacity:1}
+#focusTask:focus{outline:2px solid var(--accent);outline-offset:1px}
+@media(max-width:730px) and (max-height:720px){
+  .B[data-step=focus] #guide h1+.desc{margin:4px 0 8px}
+  .B[data-step=focus] .focusLabel{margin:10px 0 6px}
+  .B[data-step=focus] #focusInfo{margin:9px 0 10px}
+  .B[data-step=focus] #guide{padding:12px 14px 16px}
 }
