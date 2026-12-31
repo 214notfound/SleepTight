@@ -29,22 +29,24 @@ async function trial(width,items){
   await q('.nav[data-page=tonight]').click()
   if(items===null){
     await act('taskSample')
-    assert.equal(await q('[data-row]').count(),3)
-    await q('[data-row="0"]').fill('改方案')
-    await act('dropTask:1','addTask')
-    await q('[data-row="2"]').fill('回邮件')
-    items=['改方案',await q('[data-row="1"]').inputValue(),'回邮件']
+    assert.equal(await q('.starNote').count(),3)
+    await q('.starNote').first().click()
+    await q('#extra').fill('改方案')
+    await act('keep:0')
+    await q('.starNote').nth(1).click()
+    await act('remove:1','addNote')
+    await q('#extra').fill('回邮件')
+    await act('keep:-1')
+    items=['改方案',await q('.starNote span').nth(1).textContent(),'回邮件']
     await page.reload()
     await enter()
-    await act('demo','target')
-    await q('.cutoff').waitFor()
-    assert.equal(await q('[data-do=wait]').count(),0)
+    assert.deepEqual(await q('.starNote span').allTextContents(),items)
   }else if(items.length){
     await q('#writing').fill(items.join('、'))
     await act('parseTasks')
   }
   if(items.length){
-    await act('light')
+    assert.deepEqual(await q('.starNote span').allTextContents(),items)
     assert.equal(await q('#guide [data-do=sleep]').innerText(),'🌙安心入睡')
   }
   await act('sleep','exit','wake')

@@ -59,7 +59,7 @@ async function trial(width){
   await act('saveRest')
   assert.equal(await q('#writing').inputValue(),'')
   await p.fill('#writing','回复邮件')
-  await act('parseTasks','light','sleep','exit','wake')
+  await act('parseTasks','sleep','exit','wake')
   assert.deepEqual(await q('.memoRow span').allTextContents(),['回复邮件'])
   await act('restart','reset','scenes','scene:0','focus')
   await p.fill('#customMinutes','60')
