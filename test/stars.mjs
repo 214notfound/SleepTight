@@ -22,7 +22,7 @@ async function trial(width,items){
   }
   if(width>700)await page.click('#switch')
   await enter()
-  await act('prepare','scenes','scene:0','writeTomorrow')
+  await act('scenes','scene:0')
   assert.equal(await q('#guide h1').textContent(),'未竟之事，化成星星，暂时挂起')
   await q('.nav[data-page=garden]').click()
   assert.equal(await q('.skyTag').count(),0)
@@ -47,7 +47,7 @@ async function trial(width,items){
     await act('light')
     assert.equal(await q('#guide [data-do=sleep]').innerText(),'🌙安心入睡')
   }
-  await act('sleep','wake')
+  await act('sleep','exit','wake')
   const morning=()=>q('.bloom .memoRow span').allTextContents()
   assert.deepEqual(await morning(),items)
   for(const row of await q('.bloom .memoRow').all()){

@@ -16,9 +16,14 @@ async function trial(width){
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
     if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/'+name+'-'+width+'.jpg',quality:90})
   }
+  // Exercise the optional timer in isolation without enabling it for visitors.
+  await p.route('**/app.js',async route=>{
+    const response=await route.fetch()
+    await route.fulfill({response,body:(await response.text()).replace('const allowFocusBeforeNotes = false','const allowFocusBeforeNotes = true')})
+  })
   await p.goto(base+'/app.html')
   await enter()
-  await act('prepare','scenes','scene:0')
+  await act('scenes','scene:0')
   await step('workChoice')
   await shot('choice')
   await act('writeTomorrow')
@@ -44,7 +49,7 @@ async function trial(width){
   }
   await act('stopNow')
   await step('asleep')
-  await act('wake','restart','prepare','scenes','scene:0','focus','minutes:5')
+  await act('exit','wake','restart','scenes','scene:0','focus','minutes:5')
   await act('startFocus')
   assert.match(await q('#remaining').innerText(),/0[45] : \d\d/)
   // Exercise normal expiry without waiting five real minutes.
@@ -54,9 +59,9 @@ async function trial(width){
   await act('saveRest')
   assert.equal(await q('#writing').inputValue(),'')
   await p.fill('#writing','回复邮件')
-  await act('parseTasks','light','sleep','wake')
+  await act('parseTasks','light','sleep','exit','wake')
   assert.deepEqual(await q('.memoRow span').allTextContents(),['回复邮件'])
-  await act('restart','reset','prepare','scenes','scene:0','focus')
+  await act('restart','reset','scenes','scene:0','focus')
   await p.fill('#customMinutes','60')
   await act('startFocus')
   assert.equal(await p.evaluate(()=>window.SleepTightFlow.getState().until),23*60)
@@ -65,7 +70,7 @@ async function trial(width){
   assert.match(await q('#guide h1').innerText(),/到睡觉时间/)
   await act('sleep')
   await step('asleep')
-  await act('wake','restart','demo','target','prepare','scenes','scene:0')
+  await act('exit','wake','restart','demo','target','scenes','scene:0')
   await step('stop')
   assert.equal(await q('[data-do=focus]').count(),0)
   assert.deepEqual(errors,[])

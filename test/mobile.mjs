@@ -16,12 +16,12 @@ try{
   await p.locator('#bedtimeNotification').waitFor({state:'visible',timeout:4000})
   await p.click('#bedtimeNotification')
   await p.locator('#phoneDesktop').waitFor({state:'hidden'})
-  assert.equal(await p.locator('[data-do=prepare]').isVisible(),true)
+  assert.equal(await p.locator('[data-do=scenes]').isVisible(),true)
   await p.click('#replayOpening')
   assert.equal(await p.locator('#phoneDesktop').isVisible(),true)
   await p.click('#desktopApp')
   await p.locator('#phoneDesktop').waitFor({state:'hidden'})
-  const open=async()=>{await p.click('[data-do=prepare]');await p.click('[data-do=scenes]')}
+  const open=async()=>{await p.click('[data-do=scenes]')}
   const scene=id=>p.click('[data-do="scene:'+id+'"]')
   const click=id=>p.click('[data-id="'+id+'"]')
   const send=async text=>{await p.fill('#nightForm textarea',text);await p.click('#nightForm button')}
@@ -74,6 +74,7 @@ try{
   await p.locator('[data-id=plant]').waitFor()
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
   await click('plant')
+  await p.click('[data-do=exit]')
   await p.click('[data-do=wake]')
   await p.locator('body[data-step=morning]').waitFor()
   await page.setViewportSize({width:1280,height:720})
