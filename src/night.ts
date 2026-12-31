@@ -30,6 +30,9 @@ async function run(s:State){
   render()
   let r=fallback(s)
   mode='本地演示'
+  if(location.protocol==='file:' || document.documentElement.hasAttribute('data-local-dialogue')){
+    update(record(s,r),r);return
+  }
   const timer=setTimeout(()=>controller.abort(),18000)
   try{
     const res=await fetch('/api/dialogue',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(s),signal:controller.signal})
@@ -68,7 +71,7 @@ export function render(){
   const back=button('back','‹ 返回','plain night-back')
   const form=(note=false)=>'<form id="nightForm"><textarea maxlength="'+(note?180:600)+'" class="flow-textarea" rows="'+(note?3:2)+'" aria-label="'+(note?'明日便签':'想说的话')+'" placeholder="说几个字也可以">'+(note?esc(draft):'')+'</textarea><button class="'+(note?'primary':'mini')+'">'+(note?'确认便签，结束今天':'发送')+'</button></form>'
   if(!s){
-    html='<h2>今晚，想从哪儿说起？</h2><div class="scene-options">'+Object.entries(scenes).map(([id,v])=>button(id,v.label)).join('')+'</div>'+button('home','返回今晚','plain')
+    html='<h2>今晚，想从哪儿说起？</h2><div class="scene-options">'+ids.map(id=>button(id,scenes[id].label)).join('')+'</div>'+button('home','返回今晚','plain')
   }else{
     const risk=s.stage==='safety_escalation'
     const closed=s.stage==='close'
@@ -96,7 +99,7 @@ export function render(){
   panel.innerHTML='<div class="night">'+(s?back:'')+html+'</div>'
   panel.querySelectorAll<HTMLButtonElement>('[data-id]').forEach(b=>b.onclick=()=>{
     const id=b.dataset.id!
-    if(Object.hasOwn(scenes,id)){enter(id as Scene);return}
+    if(ids.includes(id as Scene)){enter(id as Scene);return}
     if(['home','back','plant'].includes(id)){
       const sceneIndex=s?ids.indexOf(s.scene):-1
       stage(id==='plant'?'ready':id==='back'?'scenes':'home')
@@ -116,5 +119,5 @@ export function render(){
     dispatch({text})
   }
 }
-export const ids=Object.keys(scenes)
+export const ids:Scene[]=['tomorrow_anxiety','low_mood']
 
