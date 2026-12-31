@@ -7,7 +7,7 @@
  function showDesktop(){
   clearTimeout(timer);stopVoice();modalClose();
   opening=false;desktop.hidden=false;desktop.inert=false;desktop.classList.remove('is-opening');
-  shell.inert=true;shell.classList.remove('app-arriving');replay.hidden=true;
+  shell.inert=true;eveningAudio.sync();shell.classList.remove('app-arriving');replay.hidden=true;
   banner.hidden=true;
   const time=clock(remind());
   get('desktopTime').textContent=time;$('.desktop-clock').textContent=time;
@@ -23,16 +23,18 @@
  function openApp(){
   if(opening)return;
   opening=true;clearTimeout(timer);
-  // Return to the two entry choices without deleting notes, flowers or preferences.
+  // A replay starts a fresh demo night. Collected flowers and settings stay in state.
   Night.reset();stopVoice();modalClose();
-  // A normal refresh keeps drafts and last night's garden. Replay returns home.
-  if(replaying || !['workChoice','focus','focusDone','work','tasks','wait','stop','land','morning'].includes(N.stage)){
+  // A refresh resumes the current night, including its draft or its morning.
+  if(replaying) {
+   beginFreshNight();
+  } else if(!['workChoice','focus','focusDone','work','tasks','wait','stop','land','asleep','morning'].includes(N.stage)){
    Object.assign(N,{stage:'home',trail:[],origin:Date.now(),offset:0,stopped:false,scene:'',until:null});
    delete N.frozen;
   }
   replaying=false;
   persist();go('tonight');checkTime();
-  shell.inert=false;desktop.inert=true;desktop.classList.add('is-opening');shell.classList.add('app-arriving');
+  shell.inert=false;eveningAudio.sync();desktop.inert=true;desktop.classList.add('is-opening');shell.classList.add('app-arriving');
   timer=setTimeout(()=>{
    desktop.hidden=true;replay.hidden=false;
    $('#guide h1')?.focus({preventScroll:true});

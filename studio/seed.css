@@ -1,0 +1,64 @@
+#eveningToggle[hidden],.sleepBadge{display:none}
+#eveningToggle{width:35px;padding:0;position:relative;flex:none}
+#eveningToggle svg{width:21px;height:21px}
+#eveningToggle[aria-pressed=true] svg{color:#ffedb8;filter:drop-shadow(0 0 5px #ffeabb55)}
+#eveningToggle[aria-pressed=true] .muteSlash{display:none}
+@media(max-width:440px){
+ .B[data-music] .tools{gap:0}
+ .B[data-music] #eveningToggle,.B[data-music] #theme,.B[data-music] #prefs{width:32px;padding:0}
+ .B[data-music] #mock{padding:0 7px}
+}
+@media(max-width:364px){
+ .B[data-music] #mock{font-size:11px;padding:0 5px}
+ .B[data-music] #eveningToggle,.B[data-music] #theme,.B[data-music] #prefs{width:28px}
+ .B[data-music] .brand{font-size:16px;gap:3px}
+}
+.B[data-step=asleep] :is(nav,#replayOpening,#bed,.tools,#stars,#pocket,.picCopy){display:none!important}
+.B[data-step=asleep] .shell{padding-bottom:0}
+.B[data-step=asleep] header{position:absolute;inset:0 0 auto;height:clamp(55px,7.8svh,91px);padding:0 clamp(15px,3.6vw,64px);justify-content:space-between}
+.B[data-step=asleep] .sleepBadge{display:flex;align-items:center;gap:6px;letter-spacing:.14em;font:500 clamp(13px,2.9vw,15px)/1.5 system-ui;color:#f5edd9}
+.B[data-step=asleep] #story{padding:0;min-height:0}
+.B[data-step=asleep] #guide{margin:0;max-width:none}
+.B[data-step=asleep] .inside{animation:none}
+.B[data-step=asleep] .nightend{position:relative;width:100%;max-width:none;height:100svh;min-height:400px;text-align:center}
+.B[data-step=asleep] #picture .hills{filter:brightness(.62) saturate(.72);background-position:66% 50%}
+.B[data-step=asleep] #picture .tint{background:linear-gradient(180deg,#091935ed 0%,#142950c4 21%,#4946748a 38%,#91676744 47%,#23335065 54%,#0a1b32bb 70%,#08192aee 84%,#081625 100%)}
+.B[data-step=asleep] .luna{width:clamp(36px,min(12.3vw,5.6svh),90px);top:max(73px,13.8svh);left:20%;transform:translate(-50%,-50%);background:#fff4c5;box-shadow:0 0 20px #ffedb580,0 0 50px 16px #ffe39940}
+.B[data-step=asleep] #shine{opacity:.54}
+.B[data-step=asleep] #sky{opacity:.86;mask-image:linear-gradient(black 19%,#0005 25%,#0004 37%,black 46%)}
+.sleepWish{position:absolute;top:23.2%;left:0;right:0;animation:seedReveal 1.1s ease-out both;text-shadow:0 2px 14px #07152aa8}
+.sleepWish .inscription{display:flex;align-items:center;justify-content:center;gap:1em;font:italic clamp(17px,min(5vw,2.5svh),25px)/1.2 Georgia,serif;letter-spacing:.12em;color:#f8eac6}
+.inscription i{position:relative;width:2.25em;height:1px;background:linear-gradient(to left,#edd9ad,transparent)}
+.inscription i:after{content:'';position:absolute;top:0;right:0;width:.28em;height:.28em;transform:translate(50%,-50%) rotate(45deg);background:#e8d7ad}
+.inscription i:last-child{transform:rotate(180deg)}
+.B[data-step=asleep] #guide .sleepWish h1{font:400 clamp(23px,min(7.4vw,3.6svh),43px)/1.4 "Songti SC","STSong","Noto Serif CJK SC",serif;margin:clamp(10px,2.35svh,26px) 0 0;letter-spacing:.11em;text-indent:.11em;color:#fff9e8;white-space:nowrap}
+.sleepWish p{margin:clamp(7px,1.4svh,17px) 0 0;font:400 clamp(14px,min(3.9vw,1.9svh),19px)/1.6 system-ui;letter-spacing:.13em;color:#ece4d5}
+.seedScene{position:absolute;top:63.6%;left:50%;width:min(80vw,36svh,460px);transform:translate(-50%,-50%);isolation:isolate}
+.seedScene:before{content:'';position:absolute;inset:-45% -30% -48%;background:radial-gradient(ellipse,#fff69f52 0%,#ffdf7438 22%,#ffcb631c 40%,transparent 69%);z-index:-1;animation:breatheSeed 4.6s ease-in-out infinite alternate}
+.seedscape{width:100%;height:auto;display:block;overflow:visible}
+.leafPair{transform-origin:199px 200px;animation:sprouting 1.55s cubic-bezier(.18,.82,.32,1) both}
+.glints{filter:drop-shadow(0 0 4px #ffe578ab);animation:seedReveal 1.7s both}
+.pollen circle,.glints use{animation:specks 3.8s ease-in-out alternate infinite}
+.glints use:nth-child(2n){animation-delay:-2s}
+.B[data-step=asleep] #guide .restorePhone{display:inline-flex;align-items:center;gap:10px;position:absolute;bottom:calc(2svh + env(safe-area-inset-bottom));left:50%;translate:-50% 0;padding:13px 18px;font:400 clamp(14px,1.85svh,17px)/1.4 system-ui;letter-spacing:.12em;color:#e5e7e9;background:none;white-space:nowrap;border:none}
+.restorePhone .mark{width:16px;height:16px}
+@keyframes sprouting{from{opacity:0;transform:scale(.54) rotate(-6deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+@keyframes seedReveal{from{opacity:0}to{opacity:1}}
+@keyframes breatheSeed{from{opacity:.8;transform:scale(.94)}to{opacity:1;transform:scale(1.07)}}
+@keyframes specks{from{opacity:.24}to{opacity:1}}
+@media(min-aspect-ratio:1/1){
+ .B[data-step=asleep] #picture .hills{background-position:50% 45%}
+ .B[data-step=asleep] .luna{top:24%;left:22%;width:min(9svh,7vw)}
+ .seedScene{top:65%;width:min(45svh,490px)}
+ .sleepWish{top:21%}
+ .B[data-step=asleep] #guide .sleepWish h1{font-size:clamp(26px,4.6svh,49px)}
+}
+@media(max-height:540px){
+ .sleepWish{top:17%}
+ .B[data-step=asleep] #guide .sleepWish h1{margin-top:5px;font-size:22px}
+ .sleepWish p{font-size:13px;margin-top:4px}
+ .B[data-step=asleep] .luna{left:12%;top:22%}
+ .seedScene{top:62%;width:44svh}
+}
+
+.B[data-step=asleep] #shine{mask-image:linear-gradient(transparent 37%,black 53%,#0009 72%,transparent 86%)}
