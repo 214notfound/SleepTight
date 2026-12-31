@@ -1,0 +1,16 @@
+.night{overflow-wrap:anywhere}.night-message{font:500 19px/1.8 "Songti SC",serif;margin:12px 0 18px}
+.night .guidance-copy{min-height:auto;margin-bottom:16px}.night-controls{display:flex;justify-content:center;flex-wrap:wrap;gap:5px;border-top:1px solid var(--line);margin-top:14px}
+.night .plain{min-height:44px}.night .scene-option{line-height:1.55}
+#nightForm{display:flex;align-items:center;gap:8px;margin:14px 0 6px}#nightForm textarea{min-width:0}#nightForm:has(.primary){display:block}
+@media(max-width:680px){.talking .flow-hero,.talking .intro .sub{display:none}.talking .intro h1{font-size:24px}.night-message{font-size:18px}.night-controls{justify-content:space-evenly;gap:0}.night-controls .plain{padding:5px}}
+
+.night-user{margin:12px 0 18px auto;max-width:86%;width:fit-content;padding:9px 15px;border-radius:16px 16px 3px 16px;background:var(--soft);white-space:pre-wrap;max-height:7em;overflow:auto}
+
+.night{color:var(--ink);text-align:left}.night .flow-tag{font-size:13px;color:var(--muted)}.night .scene-option{width:100%;background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:15px;padding:12px;text-align:left}.night .night-controls{justify-content:space-between}.night .plain{color:var(--ink);font-size:13px}.night textarea{color:var(--ink);background:var(--paper)}.night h3{font-size:16px}.night .tiny{color:var(--muted)}
+
+.night .night-back{display:block;margin:0 0 6px;padding:0 8px 0 0;font-weight:500;color:var(--muted)}
+.night .night-hints{margin:8px 0;color:var(--muted);font-size:14px}
+.night .night-hints summary{width:fit-content;padding:8px 0;cursor:pointer}
+.night .night-hints .scene-options{margin:6px 0 0}
+.night .night-message{font-family:inherit;font-size:18px;line-height:1.6;margin:12px 0}
+.night #nightForm textarea{font-size:16px}

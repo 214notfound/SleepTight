@@ -1,0 +1,31 @@
+/* The opening is an in-page phone simulation and needs no notification permission. */
+.phone-desktop{position:fixed;inset:0;z-index:80;overflow:auto;color:#f8f4e8;background:radial-gradient(ellipse at 80% 15%,#8b8b9b55,transparent 52%),linear-gradient(180deg,#172d43e8,#354a63b8 40%,#647d8180 65%,#253d34b3),url('garden.jpg') center/cover;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;isolation:isolate;transition:opacity .5s,transform .65s cubic-bezier(.2,.8,.2,1),filter .5s}
+.phone-desktop[hidden],.bedtime-notification[hidden],.replay-opening[hidden]{display:none!important}
+.desktop-status{height:51px;padding:15px 26px 0;display:flex;justify-content:space-between;align-items:flex-start;font-size:12px;font-weight:650;letter-spacing:.4px}
+.desktop-island{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:96px;height:25px;background:#0c151e;border-radius:30px}
+.desktop-widget{text-align:center;margin:43px auto 36px;text-shadow:0 2px 24px #172c3e40}
+.desktop-widget p{margin:0 0 5px;font-size:14px;letter-spacing:3px;color:#f6f2e3bb}
+.desktop-clock{font-size:clamp(68px,19vw,88px);font-weight:250;line-height:1.2;letter-spacing:-4px;font-variant-numeric:tabular-nums}
+.desktop-widget>span{display:block;font-size:13px;letter-spacing:1px;margin-top:9px;color:#e4e8df}
+.desktop-apps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;max-width:390px;margin:0 auto;padding:0 25px}
+.desktop-app{display:flex;align-items:center;flex-direction:column;gap:8px;padding:0;color:#fff9ed;font-size:11px;text-shadow:0 1px 8px #152a3866}
+.desktop-icon{width:56px;height:56px;border-radius:16px;display:grid;place-content:center;box-shadow:0 5px 16px #10293922;text-shadow:none}
+.calendar-icon{background:#f8f4eb;color:#2c4145;gap:0}.calendar-icon small{color:#ba7963;font-size:9px;text-align:center}.calendar-icon b{font-size:27px;line-height:1.15;font-weight:450}
+.photo-icon{background:#f5f0e1;color:#b98b9c;font-size:43px}.notes-icon{background:linear-gradient(#e2c686 27%,#f7f1df 27%);color:#869286;font-size:37px}
+.sleeptight-icon{background:linear-gradient(145deg,#c4d4b9,#e6e7cc);color:#375f51;display:grid;place-items:center}.sleeptight-icon svg.mark{width:34px;height:34px;filter:drop-shadow(0 1px 2px #fff4)}.notification-logo.sleeptight-icon svg.mark{width:18px;height:18px}.phone-desktop:focus{outline:none}
+.desktop-caption{text-align:center;font-family:"Songti SC",serif;font-size:23px;line-height:1.9;letter-spacing:4px;color:#f9f3dfb0;margin:clamp(45px,10vh,100px) 0 190px}
+.desktop-bottom{position:absolute;bottom:0;left:0;right:0;text-align:center;padding:0 18px max(9px,env(safe-area-inset-bottom))}
+.desktop-page-dot{font-size:9px;letter-spacing:6px;opacity:.7}.desktop-dock{max-width:390px;margin:15px auto 8px;border:1px solid #fff2;border-radius:29px;background:#ecf0e226;backdrop-filter:blur(18px);display:flex;justify-content:space-around;padding:15px 10px}
+.desktop-dock span{display:grid;place-items:center;width:47px;height:47px;border-radius:14px;background:#b6c8bacc;color:#36574c;font-size:28px}.desktop-dock span:nth-child(2){background:#e3dbc5dd}.desktop-dock span:nth-child(3){background:#c9dbe0dd}.desktop-dock span:nth-child(4){background:#d1d1d5dd}
+.desktop-bottom p{font-size:10px;letter-spacing:1px;color:#fcf7e2a8;margin:8px 0 14px}.desktop-homebar{display:block;width:116px;height:4px;background:#fff9;border-radius:5px;margin:auto}
+.notification-slot{position:absolute;top:61px;left:14px;right:14px;max-width:430px;margin:auto;z-index:2;perspective:900px}
+.bedtime-notification{display:block;width:100%;padding:16px 18px 13px;border:1px solid #ffffffb3;border-radius:25px;background:#f2f2e7ed;backdrop-filter:blur(28px);color:#2b4743;text-align:left;box-shadow:0 15px 45px #0d243e40;animation:notification-arrive .85s cubic-bezier(.2,.8,.2,1) both}
+.notification-top{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;margin-bottom:12px}.notification-logo{width:27px;height:27px;border-radius:8px;flex-shrink:0}.notification-top small{font-size:10px;font-weight:400;margin-left:4px;color:#61746f}.notification-top time{margin-left:auto;font-size:10px;font-weight:400;color:#7b8982}
+.bedtime-notification>strong{display:block;font-size:17px;letter-spacing:.3px;margin-bottom:5px}.bedtime-notification>#notificationMessage{display:block;font-size:13px;line-height:1.7;color:#536c65}.notification-open{display:flex;justify-content:space-between;margin-top:12px;padding-top:9px;border-top:1px solid #687e6b25;font-size:11px;color:#587566;letter-spacing:.5px}
+.phone-desktop.is-opening{opacity:0;transform:scale(1.1);filter:blur(8px);pointer-events:none}.shell.app-arriving{animation:app-arrive .65s cubic-bezier(.2,.8,.2,1) both}
+.replay-opening{position:fixed;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:25;padding:7px 12px;border:1px solid #fff6;border-radius:22px;background:#243e39d9;color:#f8f3df;font-size:11px;backdrop-filter:blur(12px);box-shadow:0 2px 12px #152f3320}
+@keyframes notification-arrive{0%{opacity:0;transform:translateY(-150%) scale(.95)}65%{opacity:1;transform:translateY(6px) scale(1.01)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes app-arrive{from{opacity:.2;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+@media(min-width:731px){.desktop-widget{margin-top:70px}.desktop-caption{margin-top:65px}.replay-opening{bottom:22px}}
+@media(max-height:650px){.desktop-widget{margin-top:24px;margin-bottom:22px}.desktop-caption{margin-top:28px;font-size:19px}.desktop-dock{padding:10px}.desktop-bottom p{margin-bottom:8px}}
+@media(prefers-reduced-motion:reduce){.bedtime-notification,.shell.app-arriving{animation:none}.phone-desktop{transition:none}}

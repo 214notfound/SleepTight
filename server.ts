@@ -8,7 +8,7 @@ const port=Number(process.env.PORT||4173)
 createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store')
   res.setHeader('X-Content-Type-Options','nosniff')
-  res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'")
+  res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'self'")
   try{
     if(req.method==='POST'&&req.url==='/api/dialogue'){
       if(!req.headers['content-type']?.startsWith('application/json')||
@@ -28,8 +28,8 @@ createServer(async(req,res)=>{
     }
     const file=new URL(req.url||'/','http://localhost').pathname.slice(1)||'index.html'
     if(req.method!=='GET'||!/^[-\w]+\.(html|js|css|png|jpg)$/.test(file)){res.writeHead(404).end();return}
-    const body=await readFile(new URL('./dist/'+file,import.meta.url))
+    const body=await readFile(new URL('./build/'+file,import.meta.url))
     res.writeHead(200,{'Content-Type':types[file.split('.')[1]]}).end(body)
   }catch{res.writeHead(req.method==='POST'?400:404).end()}
-}).listen(port,process.env.HOST||'127.0.0.1',()=>console.log('Night Landing http://127.0.0.1:'+port))
+}).listen(port,process.env.HOST||'127.0.0.1',()=>console.log('SleepTight v0.3 http://127.0.0.1:'+port))
 

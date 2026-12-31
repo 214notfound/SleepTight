@@ -2,9 +2,19 @@ import {options,type State} from './controller.ts'
 import type {Reply} from './strategies.ts'
 import {emergency} from './safety.ts'
 
+const openingQuestions = {
+  tomorrow_anxiety: '一想到明天，你现在是什么感觉？',
+  scrolling: '想到要放下手机，你这会儿是什么感觉？',
+  low_mood: '你现在是什么心情？'
+}
 export function fallback(s:State):Reply{
   const t=s.input
   const r:Reply={response:'',question:null,options:Object.entries(options(s)).map(([id,label])=>({id,label})),action_type:null,action_payload:null}
+  if(s.stage==='reflect'){
+    r.response='可以慢慢说。'
+    r.question=openingQuestions[s.scene]
+    return r
+  }
   switch(s.stage){
     case 'safety_escalation':r.response=emergency;return r
     case 'close':r.response='今天就到这里。还有些事没想明白，也可以先歇一歇。';r.action_type='close_conversation';return r
@@ -20,18 +30,18 @@ export function fallback(s:State):Reply{
   if(s.scene==='tomorrow_anxiety'&&s.stage!=='emotional_listening'&&s.stage!=='check_in'){
     const exam=/考试|考不好|考砸/.test(t+s.history.map(h=>h.user).join(''))
     if(!s.branch){
-      r.response='人还在今天，心里已经在过明天了。'
-      r.question=t?'要不要把最挂心的那件事先留到明天？':'想到明天，最先冒出来的是什么？'
+      r.response='嗯，我们慢慢说。'
+      r.question='明天哪件事最让你放不下？'
     }else{
       const avoid=s.branch==='avoid'
-      r.response=avoid?'知道该做什么，也可以暂时不碰它。今晚不用逼自己想通。':s.branch==='many'?'这么多件事挤在一起，连挑第一件都费劲。今晚可以只留一个起点。':exam?'明天就要考试了，越是想考好，越容易惦记着万一考砸了怎么办。':'光是想着得把它做好，就够累了。今晚先不用给自己打分。'
+      r.response=avoid?'一想到要面对它就累的话，今晚可以先放一放。':s.branch==='many'?'事情一多，光是想从哪儿开始就挺累的。':exam?'担心明天考不好。这样的事搁在心里，确实很难放松。':'怕自己做不好，光想着这件事就会紧张吧。'
       r.action_type=avoid?'park_for_tomorrow':'capture_first_step'
       r.action_payload={title:exam?'明天的考试':'明天的事',tomorrow_note:avoid?'明天有余力时，再决定从哪里开始。':exam?'明天拿起笔记时，先看一道熟悉的例题。':s.branch==='many'?'明天坐下时，先在纸上写下一件最想处理的事。':'明天打开文档时，先写一句不用修改的草稿。'}
     }
   }else if(s.scene==='scrolling'&&s.stage!=='emotional_listening'&&s.stage!=='check_in'){
     if(!s.branch){
-      r.response='刚看完一条，下一条又开始了。'
-      r.question=t?'想给自己找个停下来的地方吗？':'这会儿还看得有意思吗？'
+      r.response='可以先看看自己现在想要什么。'
+      r.question='你还想再玩一会儿，还是其实已经有点累了？'
     }else{
       r.response=s.branch==='enjoy'?'难得有一会儿能玩得开心，当然会舍不得停。':s.branch==='tired'?'眼睛都困了，手还想再划一下。要是想停，趁这一条看完，把手机搁去充电就行。':'刷了这么久，回想起来却说不上看了什么。可以先让这一条播完，看看还想不想往下滑。'
       r.action_type='natural_stop'

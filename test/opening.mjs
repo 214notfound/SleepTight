@@ -1,0 +1,50 @@
+import {chromium} from 'playwright-core'
+import assert from 'node:assert/strict'
+
+const browser=await chromium.launch({channel:'chrome',headless:true})
+const base=process.argv[2]||'http://127.0.0.1:4173'
+try{
+ for(const width of [320,390,1280]){
+  const page=await browser.newPage({viewport:{width,height:width===320?568:844},reducedMotion:'reduce'})
+  const errors=[]
+  page.on('pageerror',error=>errors.push(error.message))
+  await page.goto(base+'/app.html')
+  await page.locator('#phoneDesktop').waitFor()
+  assert.equal(await page.locator('.shell').evaluate(el=>el.inert),true)
+  assert.equal(await page.locator('#bedtimeNotification').isVisible(),false)
+  await page.locator('#bedtimeNotification').waitFor({state:'visible'})
+  assert.match(await page.locator('#notificationMessage').innerText(),/23:00/)
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+  await page.locator('#bedtimeNotification').focus()
+  await page.keyboard.press('Enter')
+  await page.locator('#phoneDesktop').waitFor({state:'hidden'})
+  assert.equal(await page.locator('.shell').evaluate(el=>el.inert),false)
+  await page.click('[data-do=settings]')
+  await page.fill('#start','00:15')
+  await page.fill('#end','00:45')
+  await page.selectOption('#lead','30')
+  await page.click('[data-do=prefsSave]')
+  const before=await page.evaluate(()=>JSON.parse(localStorage.getItem('sleeptight-night-v3-B')))
+  await page.click('#replayOpening')
+  assert.equal(await page.locator('#desktopTime').innerText(),'23:45')
+  await page.locator('#bedtimeNotification').waitFor({state:'visible'})
+  assert.match(await page.locator('#notificationMessage').innerText(),/00:15/)
+  await page.click('#bedtimeNotification')
+  await page.locator('#phoneDesktop').waitFor({state:'hidden'})
+  const after=await page.evaluate(()=>JSON.parse(localStorage.getItem('sleeptight-night-v3-B')))
+  assert.deepEqual(after.flowers,before.flowers)
+  assert.deepEqual(after.goal,before.goal)
+  assert.deepEqual(after.night.notes,before.night.notes)
+  assert.equal(after.night.stage,'home')
+  await page.click('[data-do=sleep]')
+  await page.locator('body[data-step=asleep]').waitFor()
+  await page.reload()
+  await page.click('#desktopApp')
+  await page.locator('#phoneDesktop').waitFor({state:'hidden'})
+  await page.click('[data-do=prepare]')
+  await page.locator('body[data-step=prepare]').waitFor()
+  assert.deepEqual(errors,[])
+  await page.close()
+ }
+ console.log('Opening timer, keyboard entry, replay, settings, persistence, sleep and responsive layouts OK')
+}finally{await browser.close()}

@@ -9,7 +9,7 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "build": "esbuild src/night.ts --bundle --global-name=Night --outfile=dist/night.js",
+    "build": "node studio/build.mjs",
     "start": "npm run build && node --env-file-if-exists=.env server.ts",
     "test": "tsc && node --test test/*.test.ts"
   }

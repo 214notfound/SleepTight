@@ -5,12 +5,11 @@ import {danger} from './safety.ts'
 
 declare function stage(name:string):void
 declare function esc(text:string):string
-const panel=document.querySelector<HTMLElement>('#flowPanel')!
 let state:State|undefined, reply:Reply|undefined, pending:AbortController|undefined
 let draft='', mode=''
 const button=(id:string,label:string,style='scene-option')=>
   '<button type="button" class="'+style+'" data-id="'+id+'">'+esc(label)+'</button>'
-function reset(){
+export function reset(){
   pending?.abort()
   pending=state=reply=undefined
   draft=mode=''
@@ -51,13 +50,23 @@ function dispatch(event:Event){
   const next=move(state,event)
   if(next!==state)void run(next)
 }
+export function enter(scene:Scene){
+  reset()
+  const first=start(scene)
+  const opener=fallback(first)
+  update(record(first,opener),opener)
+}
 export function render(){
+  const panel=document.querySelector<HTMLElement>('#flowPanel')
+  if(!panel)return
   const s=state,r=reply
   let html=''
   const end=button('end','结束今天','plain')
   const quiet=button('quiet','安静一会儿','plain')
-  const back=button('back','换个话题','plain')
-  const form=(note=false)=>'<form id="nightForm"><textarea maxlength="'+(note?180:600)+'" class="flow-textarea" rows="'+(note?3:2)+'" aria-label="'+(note?'明日便签':'想说的话')+'" placeholder="想说什么都可以…">'+(note?esc(draft):'')+'</textarea><button class="'+(note?'primary':'mini')+'">'+(note?'确认便签，结束今天':'发送')+'</button></form>'
+  const opening=!!s && s.history.length===1 && !s.input && !s.choice && !!r && !mode &&
+    (s.stage==='clarify'||s.stage==='offer_support')
+  const back=button('back','‹ 返回','plain night-back')
+  const form=(note=false)=>'<form id="nightForm"><textarea maxlength="'+(note?180:600)+'" class="flow-textarea" rows="'+(note?3:2)+'" aria-label="'+(note?'明日便签':'想说的话')+'" placeholder="说几个字也可以">'+(note?esc(draft):'')+'</textarea><button class="'+(note?'primary':'mini')+'">'+(note?'确认便签，结束今天':'发送')+'</button></form>'
   if(!s){
     html='<h2>今晚，想从哪儿说起？</h2><div class="scene-options">'+Object.entries(scenes).map(([id,v])=>button(id,v.label)).join('')+'</div>'+button('home','返回今晚','plain')
   }else{
@@ -65,29 +74,37 @@ export function render(){
     const closed=s.stage==='close'
     html='<div class="flow-tag">'+(risk?'先照顾眼前的安全':closed?'今天就到这里':s.stage==='quiet_companionship'?'安静一会儿':scenes[s.scene].label)+'</div>'
     if(!risk&&!closed&&s.input&&!s.choice&&s.stage!=='quiet_companionship')html+='<div class="night-user">'+esc(s.input)+'</div>'
-    html+='<div class="night-message" role="'+(risk?'alert':'status')+'">'+esc(r?.response||'正在听…')+'</div>'
+    html+='<div class="night-message" role="'+(risk?'alert':'status')+'">'+esc((opening?r?.question:r?.response)||'正在听…')+'</div>'
     if(risk)html+=button('home','退出','secondary')
     else if(closed){
       if(s.note)html+='<div class="guidance-copy"><strong>明日便签</strong><br>'+esc(s.note)+'</div>'
       html+=button('plant','去种一朵花','secondary')+button('home','返回今晚','plain')
     }else{
-      if(r?.question)html+='<h3>'+esc(r.question)+'</h3>'
-      if(r?.options.length)html+='<div class="scene-options">'+r.options.map(o=>button(o.id,o.label)).join('')+'</div>'
+      if(!opening&&r?.question)html+='<h3>'+esc(r.question)+'</h3>'
+      const choices=r?.options.length?'<div class="scene-options">'+r.options.map(o=>button(o.id,o.label)).join('')+'</div>':''
+      if(!opening)html+=choices
       const silent=s.stage==='quiet_companionship'
       const off=s.stage==='phone_transition'||(s.stage==='action'&&s.scene==='scrolling')
       if(off&&s.stage==='phone_transition')html+='<p>准备好时，把手机放到充电的地方。</p>'
       if(r&&!silent&&!off){
         if(s.stage==='action')html+='<label class="field">明日便签 · 可改写或补充</label>'+form(true)
-        else html+=form()+'<small class="tiny">'+mode+'</small>'
+        else html+=form()+(opening&&choices?'<details class="night-hints"><summary>不知道怎么说</summary>'+choices+'</details>':mode?'<small class="tiny">'+mode+'</small>':'')
       }
-      html+='<div class="night-controls">'+(!silent&&!off&&!r?.options.some(o=>o.id==='quiet')?quiet:'')+end+(!off?back:'')+'</div>'
+      html+='<div class="night-controls">'+(!silent&&!off&&!r?.options.some(o=>o.id==='quiet')?quiet:'')+end+'</div>'
     }
   }
-  panel.innerHTML='<div class="night">'+html+'</div>'
+  panel.innerHTML='<div class="night">'+(s?back:'')+html+'</div>'
   panel.querySelectorAll<HTMLButtonElement>('[data-id]').forEach(b=>b.onclick=()=>{
     const id=b.dataset.id!
-    if(Object.hasOwn(scenes,id)){void run(start(id as Scene));return}
-    if(['home','back','plant'].includes(id)){reset();stage(id==='plant'?'ready':id==='back'?'scenes':'home');return}
+    if(Object.hasOwn(scenes,id)){enter(id as Scene);return}
+    if(['home','back','plant'].includes(id)){
+      const sceneIndex=s?ids.indexOf(s.scene):-1
+      stage(id==='plant'?'ready':id==='back'?'scenes':'home')
+      if(id==='back'&&sceneIndex>=0){
+        document.querySelector<HTMLButtonElement>('[data-do="scene:'+(sceneIndex+2)+'"]')?.focus()
+      }
+      return
+    }
     dispatch({choice:id})
   })
   const f=panel.querySelector('form')
