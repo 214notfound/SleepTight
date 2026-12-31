@@ -1,0 +1,1180 @@
+// SleepTight v0.3 · Evening ritual, prompts, star notes and the simulated clock.
+
+// All times belong to the same simulated night. Anchor at noon, so midnight never resets the stop.
+const B = edition === 'B',
+  defaults = {
+    start: '23:00',
+    end: '23:30',
+    lead: 15,
+    sop: B ? ['洗澡', '护肤', '放下手机'] : ['洗澡', '刷牙', '护肤', '把手机放到一边'],
+  };
+const fresh = () => ({
+  stage: 'home',
+  notes: [],
+  steps: [],
+  trail: [],
+  origin: Date.now(),
+  offset: 0,
+  stopped: false,
+  scene: '',
+  draft: '',
+  feedback: '',
+  idx: 0,
+});
+const N = (state.night ??= fresh()),
+  G = (state.goal ??= structuredClone(defaults));
+// Migrate only untouched defaults. Never change a routine already in progress.
+if (B && !state.shortRoutine) {
+  for (const goal of [G, state.nextGoal]) {
+    if (JSON.stringify(goal?.sop) === JSON.stringify(['洗澡', '刷牙', '护肤', '把手机放到一边']))
+      goal.sop = defaults.sop.slice();
+  }
+  state.shortRoutine = true;
+  persist();
+}
+const minutes = (t) => {
+  let [h, m] = t.split(':').map(Number);
+  return (h < 12 ? h + 24 : h) * 60 + m;
+};
+const start = () => minutes(G.start),
+  end = () => minutes(G.end),
+  remind = () => start() - G.lead;
+const now = () => N.frozen ?? remind() + N.offset + (Date.now() - N.origin) / 60000;
+const clock = (m) =>
+  [Math.floor(m / 60) % 24, Math.floor(m) % 60].map((i) => String(i).padStart(2, '0')).join(':');
+const title = B ? '星光来信' : '月下小径',
+  direct = '我困了，直接睡觉',
+  get = (id) => document.getElementById(id);
+const modalClose = () => {
+  if ($('#modal').open) $('#modal').close();
+};
+const button = (act, label, cls = 'btn', ic = '') =>
+  `<button class="${cls}" data-do="${act}">${ic ? glyph(ic) : ''}${label}</button>`;
+const alt = (act, s, ic = '') => button(act, s, 'link', ic);
+const jump = (act, s) => button(act, s + glyph('right'), 'jump');
+const choice = (act, ic, main, sub, prime = false) =>
+  button(
+    act,
+    `<span class="medal">${glyph(ic)}</span><span><strong>${main}</strong><small>${sub}</small></span>${glyph('arrow')}`,
+    'choice' + (prime ? ' major' : ''),
+  );
+const tag = (s, ic = 'star') =>
+  B && !['asleep', 'morning'].includes(N.stage) ? '' : `<div class="tag">${glyph(ic)}${s}</div>`;
+const heading = (h, d = '') => `<h1 tabindex="-1">${h}</h1>${d ? `<p class="desc">${d}</p>` : ''}`;
+const hint = (s) => `<p class="caption">${s}</p>`;
+const memo = (label, placeholder = '', value = '', rows = 2, id = 'writing') =>
+  `<div class="texttop"><label for="${id}">${label}</label>${button('mic:' + id, '说一句', 'link', 'mic')}</div><textarea rows="${rows}" id="${id}" maxlength="480" class="${B ? 'notePaper' : ''}" placeholder="${esc(placeholder)}">${esc(value)}</textarea>`;
+const guide = $('#guide');
+const noteRows = (edit = false) =>
+  N.notes
+    .map(
+      (t, i) =>
+        `<div class="memoRow">${glyph('star')}<span>${esc(t)}</span>${edit ? `<button aria-label="编辑第${i + 1}条" data-do="edit:${i}">${glyph('pen')}</button><button aria-label="删除第${i + 1}条" data-do="remove:${i}">${glyph('close')}</button>` : ''}</div>`,
+    )
+    .join('');
+const sleep = () => button('sleep', direct, 'btn', 'moon');
+const artwork = (f = '洋甘菊', slot = 1, growth = 1) =>
+  `<div class="homeFlower">${icon({ name: f, slot }, 'data-growth="' + growth + '"')}</div>`;
+$('#prefs').innerHTML = glyph('tune');
+let seed = 73;
+function rand() {
+  seed = (seed * 16807) % 2147483647;
+  return seed / 2147483647;
+}
+for (let i = 0; i < 118; i++) {
+  const star = i < 88;
+  $(star ? '#sky' : '#shine').insertAdjacentHTML(
+    'beforeend',
+    `<i style="left:${rand() * 98}%;top:${(star ? 2 : 47) + rand() * 42}%;--sz:${0.9 + rand() * (star ? 1.9 : 3)}px;animation-delay:-${rand() * 6}s"></i>`,
+  );
+}
+if (B)
+  $('#bed').innerHTML = [
+    '风铃',
+    '洋甘菊',
+    '雏菊',
+    '铃兰',
+    '蓝星花',
+    '波斯菊',
+    '薰衣草',
+    '小苍兰',
+    '矢车菊',
+    '洋甘菊',
+    '蓝星花',
+    '雏菊',
+  ]
+    .map((name, i) =>
+      icon(
+        { name, slot: 2 },
+        `style="--size:${11 + rand() * 7}vw;--x:${i * 9.3 - 8}%;--angle:${(rand() - 0.5) * 35}deg;animation-delay:-${rand() * 6}s"`,
+      ),
+    )
+    .join('');
+function backdrop() {
+  const morning = N.stage === 'morning';
+  $('#pocket').innerHTML =
+    glyph('star') + (morning ? '昨夜星笺' : B ? '我的星笺' : '留给明天') + ' · ' + N.notes.length;
+  $('#season').textContent = morning
+    ? '清晨花园  ·  07:30'
+    : N.stage === 'asleep'
+      ? '晚安  ·  种子已入土'
+      : N.notes.length
+        ? '一颗星，一件明早再想的事'
+        : '晚安花园   /   ' + title;
+  $('.motto').innerHTML = morning
+    ? '早安，<br>花开了。'
+    : N.stage === 'asleep'
+      ? '今晚，<br>到这里就好。'
+      : N.notes.length
+        ? '明天的事，<br>星星记得。'
+        : '我们睡觉，<br>世界开花。';
+  const spots = B
+    ? innerWidth < 731
+      ? [
+          [52, 34],
+          [76, 22],
+          [36, 17],
+          [88, 38],
+          [64, 12],
+          [9, 43],
+          [26, 45],
+          [43, 49],
+        ]
+      : [
+          [14, 38],
+          [32, 21],
+          [7, 25],
+          [34, 39],
+          [9, 14],
+          [39, 31],
+          [27, 48],
+          [28, 14],
+        ]
+    : [
+        [19, 31],
+        [52, 23],
+        [73, 35],
+        [28, 46],
+        [82, 51],
+        [43, 37],
+        [12, 58],
+        [64, 55],
+      ];
+  $('#stars').innerHTML =
+    morning || N.stage === 'asleep'
+      ? ''
+      : N.notes
+          .slice(0, 8)
+          .map(
+            (t, i) =>
+              `<button class="saved" aria-label="查看第${i + 1}颗星" title="${esc(t)}" data-do="edit:${i}" style="left:${spots[i][0]}%;top:${spots[i][1]}%">${glyph('star')}</button>`,
+          )
+          .join('');
+}
+const scenes = [
+  '事情没做完，还想继续',
+  '今天在瞎忙，没顾上自己',
+  '明天的事太难，不想面对',
+  '刷手机停不下来',
+  '心情不好，不想睡',
+];
+const reasons = [
+  [
+    '总有临时的事打断我',
+    '我今天到底忙了些什么？',
+    '你本来想推进自己的事，时间却被一件件临时的事分走了。',
+    '今天被打断了很多次。我依然知道自己想把时间用在哪里。',
+    '明天开始忙之前，先留十分钟做我最想做的事。',
+  ],
+  [
+    '没给自己留一点时间',
+    '今天还没有一点时间属于我。',
+    '现在去睡，今天就真没剩下属于你的时间了。难怪你舍不得。',
+    '我想有一点自己的时间。这个需要值得认真对待。',
+    '明天晚饭后，给自己留十五分钟，想怎么过都行。',
+  ],
+  [
+    '计划太满，怎么都做不完',
+    '连计划都没完成，我是不是太差了？',
+    '你原本期待自己做得更多，看到还剩这么多，心里有落差。',
+    '计划里有些事没做完。我可以调整安排，也可以肯定自己的努力。',
+    '明天列计划时，只选一件最重要的事先做。',
+  ],
+  [
+    '反复修改，花了太多时间',
+    '忙了这么久，怎么还不够好？',
+    '你在意结果，反复修改却挤掉了其他事的时间。',
+    '我在意质量。允许自己先做出一版，也是在认真做事。',
+    '明天动手前，先写一句“做到什么程度就可以停”。',
+  ],
+  [
+    '拖着没开始，心里很自责',
+    '我又把一天浪费了。',
+    '没能开始已经让你很懊恼了，现在还想靠熬夜补回来。',
+    '今天有件事我没开始。能看见自己卡住了，明天就有机会换个开头。',
+    '明天坐下后，把那件事的开头做五分钟。',
+  ],
+  [
+    '我也说不清',
+    '心里空落落的，说不上来。',
+    '今天和你期待的有些距离。暂时找不到原因也可以。',
+    '我注意到了自己的失落。今晚可以先照顾好自己。',
+    '明天吃过早饭，想想今天最想留给自己的十分钟。',
+  ],
+];
+const blocks = [
+  [
+    '怕明天忘了思路',
+    '怕一停下来，刚找到的思路就散了。',
+    '留个关键词，明天从这里接着想',
+    '比如，结尾用昨晚的对话做例子',
+  ],
+  [
+    '就差一点，舍不得停',
+    '离做完只有一点距离，现在停下确实可惜。',
+    '哪一步留到明天就可以了？',
+    '比如，打开文档，补上最后一段',
+  ],
+  [
+    '担心明天来不及',
+    '你惦记着明天的期限，想让自己有点余地。',
+    '明早最先要做的一步是什么？',
+    '比如，九点前先把现有版本发给同事',
+  ],
+];
+// Optional, text-only adapter. It cannot change the clock, write notes or trigger navigation.
+let turn = 0;
+async function reflect() {
+  const target = $('#reflection'),
+    serial = ++turn;
+  if (!target || typeof window.SleepTightGuidance !== 'function') return;
+  try {
+    const r = await window.SleepTightGuidance({
+      scene_id: N.scene,
+      context: N.feedback || '',
+      transcript: N.scene === 'unfinished' ? blocks[N.block][0] : reasons[N.reason][B ? 1 : 0],
+      goal: { start: G.start, end: G.end },
+      allowed: ['reflect', 'affirm', 'suggest'],
+    });
+    if (
+      serial !== turn ||
+      !target.isConnected ||
+      typeof r?.message !== 'string' ||
+      !r.message.trim() ||
+      r.message.length > 85
+    )
+      return;
+    target.textContent = r.message;
+    for (const [key, id] of [
+      ['affirmation', 'affirmation'],
+      ['next_step', 'writing'],
+    ]) {
+      const el = get(id);
+      if (
+        el &&
+        !el.matches(':focus') &&
+        el.dataset.untouched === 'yes' &&
+        typeof r[key] === 'string' &&
+        r[key].trim() &&
+        r[key].length <= 80
+      )
+        el.value = r[key];
+    }
+  } catch {}
+}
+function personalFocus() {
+  const m = N.feedback?.match(
+    /(?:想(?:要)?|没空|没时间|没顾上|打算|本来要|没来得及|没能|原计划|准备)([^。！？，、,;；\n]{2,15})/,
+  );
+  const focus = m?.[1]
+    .split(/但|却|后来|结果|因为|可惜|一直/)[0]
+    .trim()
+    .replace(/(了|一下)$/, '');
+  return focus &&
+    /^(?:去|学|做|读|看|画|写|练|拍|整理|完成|听|散步|晒|运动|休息|跑步|剪|弹|陪|打球|遛|发呆|睡|放松)/.test(
+      focus,
+    )
+    ? focus
+    : '';
+}
+function nextAction() {
+  const f = personalFocus();
+  if (!f) return reasons[N.reason][4];
+  if (N.reason === 1) return '明天晚饭后，留十五分钟给自己。我想' + f + '。';
+  return '明天坐下时，先给「' + f + '」留五分钟，做到哪儿都可以。';
+}
+function routineView() {
+  const plan = G.sop.map((t) => '<li>' + esc(t) + '</li>').join('');
+  return (
+    heading('今晚还是和平时一样吗？') +
+    '<section class="ritualBox familiar" aria-label="平时的睡前仪式"><ol>' +
+    plan +
+    '</ol>' +
+    button('usual', '和平时一样', 'ritualAction') +
+    '</section>' +
+    '<section class="ritualBox different"><h2>今晚有点不同</h2>' +
+    '<p>比如，今晚先洗澡，再看两页书，最后放下手机。</p>' +
+    button('planVoice', '语音说一句', 'ritualAction', 'mic') +
+    '<div id="voiceStatus" role="status"></div>' +
+    '<button class="typeToggle" data-do="typePlan" aria-controls="typedPlan" aria-expanded="false">' +
+    glyph('pen') +
+    '用文字写下安排</button>' +
+    '<form id="typedPlan" hidden><textarea id="writing" rows="2" aria-label="今晚的安排" maxlength="480" placeholder="洗澡、看两页书、放下手机">' +
+    esc(N.routine || '') +
+    '</textarea>' +
+    '<button class="link" type="submit">确认安排' +
+    glyph('arrow') +
+    '</button></form></section>'
+  );
+}
+function current() {
+  const steps = N.steps,
+    n = N.idx,
+    r = reasons[N.reason],
+    b = blocks[N.block];
+  const sceneIntro = B ? '哪句话最像此刻的你？' : '今天，时间花在哪里了？';
+  const edit = steps
+    .map(
+      (s, i) =>
+        `<div class="editLine"><span>${i + 1}</span><input maxlength="80" aria-label="准备事项 ${i + 1}" data-row="${i}" value="${esc(s.text)}"><button data-do="drop:${i}" aria-label="移除第${i + 1}项">${glyph('close')}</button></div>`,
+    )
+    .join('');
+  switch (N.stage) {
+    case 'home':
+      return `<div class="homeTitle">${B ? '<div class="tag">Good night</div>' : artwork('洋甘菊')}${heading(B ? '我们睡觉，世界开花。' : '今晚，准备好了吗？')}${button('settings', '睡眠目标 <b>' + G.start + ' – ' + G.end + '</b>' + glyph('pen'), 'goal', 'clock')}</div><div class="choices">${choice('prepare', 'leaf', B ? '准备睡觉' : '睡前准备', B ? '进入睡前仪式，安顿好今天' : '理一理睡前的事，或聊一会儿', true)}${choice('sleep', 'moon', direct, '种下今晚的花，开始休息')}</div>`;
+    case 'prepare':
+      if (B)
+        return (
+          heading('收拾下今天的心情，<br>安心进入明天') +
+          choice('routine', 'leaf', '进入我的睡前仪式', '看看睡前还有哪几件小事') +
+          choice('scenes', 'heart', '我现在不想睡', '看看有什么让你放不下')
+        );
+      return (
+        tag('睡前准备', 'leaf') +
+        heading('离睡觉还差哪一步？') +
+        choice('routine', 'note', '我还要准备一下', '说说接下来要做的事', true) +
+        choice('scenes', 'heart', '我现在不想睡', '看看有什么让你放不下')
+      );
+    case 'routine':
+      if (B) return routineView();
+      return (
+        tag('今晚的准备', 'leaf') +
+        heading('今晚还是和平时一样吗？') +
+        `<div class="pad">${G.sop.map(esc).join('　→　')}</div>` +
+        button('usual', '和平时一样') +
+        memo('今晚有点不同', '比如，今天不洗澡了，只刷牙、护肤', N.routine || '') +
+        jump('parse', '整理我说的步骤')
+      );
+    case 'confirm':
+      return (
+        tag('确认顺序', 'note') +
+        heading('今晚就这几件事，对吗？', '可以改掉或删去任何一步。') +
+        edit +
+        (steps.length < 10 ? alt('append', '再加一步', 'plus') : '') +
+        button('begin', '按这个顺序开始')
+      );
+    case 'walk':
+      return (
+        tag('睡前准备　' + (n + 1) + ' / ' + steps.length, 'leaf') +
+        `<div class="nodes">${steps.map((s, i) => (i ? '<i></i>' : '') + button('node:' + i, s.done ? glyph('check') : B ? glyph('star') : i + 1, 'node ' + (i === n ? 'active' : s.done ? 'complete' : ''))).join('')}</div>` +
+        heading(
+          esc(steps[n].text),
+          n + 1 < steps.length ? '接下来，' + esc(steps[n + 1].text) : '这是今晚最后一步。',
+        ) +
+        button('done', '做好了', 'btn', 'check') +
+        alt('skip', '这一步先跳过') +
+        alt('change', '调整准备事项', 'pen')
+      );
+    case 'ready':
+      return (
+        tag('准备好了', 'sprout') +
+        heading('今晚就到这里。', '剩下的时间，留给休息。') +
+        button('sleep', '种下花种，直接睡觉', 'btn', 'moon')
+      );
+    case 'scenes':
+      if (B) {
+        const subtitles = ['怕断了思路，或总觉得还差一点', '没达到预期，或没有自己的时间'];
+        return (
+          heading('是什么让你还不想睡？', '选最接近的一项就好。') +
+          scenes
+            .map((s, i) =>
+              i < 2
+                ? button(
+                    'scene:' + i,
+                    '<span>' + s + '<small>' + subtitles[i] + '</small></span>' + glyph('right'),
+                    'jump mood',
+                  )
+                : '<button class="jump" disabled>' + s + '<small>暂未开放</small></button>',
+            )
+            .join('')
+        );
+      }
+      return (
+        tag('此刻的心情', 'heart') +
+        heading('是什么让你还不想睡？', '选最接近的一项就好。') +
+        scenes
+          .map((s, i) =>
+            i < 2
+              ? button(
+                  'scene:' + i,
+                  `<span>${s}${i === 1 ? '<small style="display:block;margin-top:3px">没达到预期，或没有自己的时间</small>' : ''}</span>` +
+                    glyph('right'),
+                  'jump',
+                )
+              : `<button class="jump" disabled>${s}<small>暂未开放</small></button>`,
+          )
+          .join('')
+      );
+    case 'block':
+      return (
+        tag('事情还没做完') +
+        heading(B ? '停下来的话，最担心什么？' : '是什么让你想再做一会儿？') +
+        blocks.map((t, i) => jump('block:' + i, t[0])).join('') +
+        alt('write', '直接留一句给明天', 'mic') +
+        delayOption()
+      );
+    case 'work':
+      return (
+        tag(B ? '写给明早的自己' : '把思路留在这里') +
+        heading(B ? '把这一刻留在星星里。' : '明天，从哪里继续？') +
+        `<p id="reflection" class="desc">${b[1]}</p>` +
+        memo(b[2], b[3], N.draft) +
+        button('save', B ? '封好星笺，挂到夜空' : '存成星星，明早提醒我', 'btn', 'star') +
+        delayOption() +
+        alt('routine', '先去洗漱')
+      );
+    case 'wait':
+      return (
+        tag('只收尾，不再开新任务', 'clock') +
+        heading(
+          '做到这里，就停下来。',
+          '给自己留到 ' + clock(N.until) + '。到点会结束续时，未完成的部分可以留给明天。',
+        ) +
+        `<div class="bigclock" id="remaining"></div>` +
+        button('stopNow', '现在就收尾') +
+        alt('fast', '演示 · 快进到 ' + clock(N.until), 'play') +
+        (N.until < start() ? alt('target', '演示 · 到目标时间 ' + G.start) : '')
+      );
+    case 'stop':
+      return (
+        tag('已经到 ' + G.start + ' 了', 'moon') +
+        heading(
+          '事情重要，身体也重要。',
+          (B ? '已经到 ' + G.start + ' 了。' : '') +
+            '今晚先停在这里，剩下的留给明天。可以只留几个字，也可以直接休息。',
+        ) +
+        memo('留给明天的第一步（可选）', '明天从这里继续…', N.draft) +
+        button('saveSleep', '存成星星，直接睡觉', 'btn', 'star') +
+        alt('sleep', '不记录，直接睡觉') +
+        alt('routine', '还需要洗漱')
+      );
+    case 'why':
+      return (
+        tag('今天在瞎忙', 'heart') +
+        heading(
+          sceneIntro,
+          B ? '挑一句就好，不用解释。' : '没做完想做的事，或者没顾上自己，都可以在这里说。',
+        ) +
+        reasons.map((t, i) => jump('reason:' + i, t[B ? 1 : 0])).join('')
+      );
+    case 'reframe':
+      if (B && !N.longForm)
+        return (
+          tag('给自己的回信', 'heart') +
+          '<p class="caption">“' +
+          esc(r[1]) +
+          '”</p><h1 tabindex="-1" id="reflection">' +
+          r[2] +
+          '</h1><div class="sheet"><small>我想对自己说</small><br>' +
+          esc(r[3]) +
+          '</div>' +
+          button('short', '选一句留给明早', 'btn', 'star') +
+          alt('long', '我还想聊聊今天') +
+          alt('landing', '今晚就到这里')
+        );
+      return (
+        tag(B ? '换一句说给自己听' : '回望今天', 'heart') +
+        `<h1 tabindex="-1" id="reflection">${r[2]}</h1>` +
+        (B ? `<div class="sheet">“${r[1]}”</div>` : '') +
+        memo(
+          '想想实际发生了什么（可跳过）',
+          N.reason === 1 ? '今天最想留给自己的一刻是…' : '原本想做什么，后来发生了什么？',
+          N.feedback,
+        ) +
+        button('affirm', B ? '试着换个说法' : '对自己说句公道话') +
+        alt('landing', '今晚不想再想了')
+      );
+    case 'affirm':
+      return (
+        tag('对自己说', 'heart') +
+        heading(B ? '这句话，你愿意送给自己吗？' : '这样看今天，贴切吗？') +
+        (N.feedback ? `<p class="caption">你说 “${esc(N.feedback)}”</p>` : '') +
+        `<p class="desc" id="reflection">${B ? '不用勉强自己乐观，改成你认同的话就好。' : '一件事没如愿，不用给一整天打分。'}</p><textarea id="affirmation" aria-label="给自己的话" data-untouched="yes" maxlength="200" rows="3">${esc(N.kind || r[3])}</textarea>` +
+        button('suggest', '这句可以，看看明天能怎么做') +
+        alt('landing', '说到这里就够了') +
+        alt('why', '不太对，换个原因')
+      );
+    case 'suggest':
+      return (
+        tag(B ? '明早拆开的信' : '明天，只试一步', 'sprout') +
+        heading(B ? '想给明天留哪一句？' : '有哪一步，你愿意试试？') +
+        `<p id="reflection" class="desc">${N.kind ? esc(N.kind) : '只留一个自己愿意尝试的小动作。'}</p>` +
+        memo('给明天的小建议，可以改', '明天，我想…', N.draft || nextAction(), 3).replace(
+          'id="writing" maxlength',
+          'id="writing" data-untouched="yes" maxlength',
+        ) +
+        button('save', B ? '把信挂到星空' : '把这一步存成星星', 'btn', 'star') +
+        alt('landing', '明天再决定')
+      );
+    case 'post':
+      return (
+        tag('星光来信', 'star') +
+        heading('点亮它，明早见。') +
+        button(
+          'post',
+          glyph('star') + '<span>' + esc(N.draft) + '</span><small>点亮星星</small>',
+          'sendstar',
+        ) +
+        alt('revise', '改一改', 'pen')
+      );
+    case 'land':
+      return (
+        tag(N.notes.length ? '星星已经亮了' : '今晚到这里', 'star') +
+        heading(
+          N.notes.length ? (B ? '信封好了，明早见。' : '已经替你记下了。') : '今天不必圆满。',
+          N.notes.length ? '早上恢复使用时，会和新开的花一起出现。' : '今晚不用再给自己安排任何事。',
+        ) +
+        (N.notes.length
+          ? `<div class="sheet">${noteRows()}</div>` + alt('notes', '查看或修改星星', 'pen')
+          : '') +
+        sleep() +
+        alt('routine', B ? '进入我的睡前仪式' : '我还需要睡前准备') +
+        (N.notes.length ? alt('addNote', '再留一件事', 'plus') : '')
+      );
+    case 'asleep':
+      return `<div class="nightend">${tag('睡眠模式 · ' + N.flower.time, 'moon')}${artwork(N.flower.name, N.flower.slot, 0.32)}${heading('晚安，花种已入土。', '现在可以放下手机了。')}${hint('网页模拟锁屏 · 不会限制其他应用')}${button('wake', '模拟次日醒来', 'btn', 'sun')}${alt('exit', '临时恢复使用')}</div>`;
+    case 'morning':
+      return `<div class="bloom">${artwork(N.flower.name, N.flower.slot)}${tag('清晨的花园' + (N.flower.rare ? ' · 珍稀花种' : ''), 'sun')}${heading('早安，' + esc(N.flower.name) + '开了。')}${N.notes.length ? '<p class="desc">昨晚留给今天的事</p>' + noteRows() : '<p class="desc">昨晚没有留下事项。慢慢开始新的一天吧。</p>'}${button('garden', '去心田看花', 'btn', 'leaf')}${alt('restart', '演示 · 再试一晚')}</div>`;
+  }
+}
+function delayOption() {
+  return N.stopped || now() >= start()
+    ? ''
+    : alt(
+        'wait',
+        '再收尾 ' + Math.min(10, Math.ceil(start() - now())) + ' 分钟，最晚 ' + G.start + ' 停',
+        'clock',
+      ) + alt('target', '演示 · 到目标时间 ' + G.start, 'play');
+}
+
+function renderFlow() {
+  if (page !== 'tonight') return;
+  document.body.dataset.step = N.stage;
+  const hide = ['home', 'morning', 'asleep', 'stop', 'wait', 'land', 'ready'].includes(N.stage);
+  const bar = hide
+    ? ''
+    : `<div class="toolbar">${button('back', '返回', 'flat', 'back')}${button('sleep', direct, 'flat', 'moon')}</div>`;
+  guide.innerHTML = '<div class="inside">' + bar + current() + '</div>';
+  backdrop();
+  drawIcons();
+  updateClock();
+  reflect();
+  $$('.node').forEach((el, i) => {
+    el.title = N.steps[i].text;
+    el.setAttribute('aria-label', '第' + (i + 1) + '步 ' + el.title);
+  });
+}
+function jumpTo(v, back = false) {
+  stopVoice();
+  modalClose();
+  if (!back && N.stage !== v && !['wait', 'stop', 'asleep', 'morning', 'land'].includes(N.stage))
+    N.trail.push(N.stage);
+  if (['home', 'stop', 'land', 'asleep', 'morning'].includes(v)) N.trail = [];
+  N.stage = v;
+  persist();
+  go('tonight');
+}
+function updateClock() {
+  $('#mock').innerHTML =
+    glyph('play') + '<span>演示 · ' + (N.stage === 'morning' ? '07:30' : clock(now())) + '</span>';
+  if (N.stage === 'wait' && $('#remaining')) {
+    const sec = Math.max(0, Math.ceil((N.until - now()) * 60));
+    $('#remaining').textContent =
+      String(Math.floor(sec / 60)).padStart(2, '0') + ' : ' + String(sec % 60).padStart(2, '0');
+  }
+}
+function checkTime() {
+  updateClock();
+  if (N.stage === 'asleep' || N.stage === 'morning') return false;
+  if (N.scene === 'unfinished' && !N.stopped && now() >= start()) {
+    if (N.stage === 'work' && $('#writing')) N.draft = $('#writing').value;
+    N.stopped = true;
+    N.until = null;
+    N.scene = '';
+    N.block = null;
+    jumpTo('stop');
+    return true;
+  }
+  if (N.stage === 'wait' && now() >= N.until) {
+    N.until = null;
+    N.block ??= 0;
+    jumpTo('work');
+    notify('收尾时间到了，先把进度记下来。');
+    return true;
+  }
+  return false;
+}
+function forward(when) {
+  N.offset += Math.max(0, when - now()) + 0.001;
+  persist();
+  if (!checkTime()) {
+    modalClose();
+    if (page === 'tonight') renderFlow();
+    notify('当前演示时间 ' + clock(now()));
+  }
+}
+function demo() {
+  modal(
+    tag('SleepTight · ' + edition + ' 版') +
+      heading(title, '演示从睡前提醒开始，时间随后正常走动。') +
+      `<div class="pad">提醒 ${clock(remind())}　 ·　停止续时 ${G.start}<br>目标时段 ${G.start} – ${G.end}</div>` +
+      (N.stage !== 'morning'
+        ? jump('target', '模拟到目标时间 ' + G.start) + jump('late', '模拟已经晚了')
+        : '') +
+      jump('restart', '重新体验今晚') +
+      hint(
+        '仅在「事情没做完」中到点停止续时。模拟锁屏和次日醒来，所有引导为本地示例。语音由浏览器提供，可能使用系统的在线识别服务。',
+      ) +
+      hint('每晚都能种花。按时休息、主动收尾可增加珍稀花种的机会。两版记录分别保存在当前浏览器。'),
+  );
+}
+function settings() {
+  modal(
+    heading('睡眠设置') +
+      `<div class="time-fields"><label>目标起点<input class="time-input" type="time" id="start" value="${G.start}"></label><label>目标终点<input class="time-input" type="time" id="end" value="${G.end}"></label></div><label class="field" for="lead">提前多久提醒</label><select id="lead" class="select">${[5, 10, 15, 20, 30, 45, 60].map((m) => `<option value="${m}" ${G.lead === m ? 'selected' : ''}>${m} 分钟</option>`).join('')}</select><label class="field" for="usual">平时的睡前准备 · 每行一项</label><textarea id="usual" rows="4" maxlength="800">${esc(G.sop.join('\n'))}</textarea><p class="caption">夜间目标可跨零点。目标起点到了，就结束工作续时。设置在下一轮生效，首页修改会同步重设演示时间。</p><p id="problem" role="alert"></p>` +
+      button('prefsSave', '保存设置'),
+  );
+}
+function savePrefs() {
+  const a = $('#start').value,
+    z = $('#end').value,
+    sop = $('#usual')
+      .value.split('\n')
+      .map((s) => s.trim())
+      .filter(Boolean);
+  const error = (s) => ($('#problem').textContent = s);
+  if (
+    !a ||
+    !z ||
+    minutes(a) < 1200 ||
+    minutes(a) >= 1740 ||
+    minutes(z) > 1740 ||
+    minutes(z) <= minutes(a)
+  )
+    return error('请在 20:00 至次日 05:00 之间设置，终点需晚于起点。');
+  if (!sop.length || sop.length > 10 || sop.some((t) => t.length > 80))
+    return error('请保留 1 至 10 个步骤，每步最多 80 字。');
+  const goal = { start: a, end: z, sop, lead: +$('#lead').value };
+  if (N.stage === 'home' && !N.stopped) {
+    Object.assign(G, goal);
+    N.origin = Date.now();
+    N.offset = 0;
+    delete state.nextGoal;
+  } else state.nextGoal = goal;
+  persist();
+  modalClose();
+  render();
+  notify(
+    state.nextGoal ? '已保存，下次体验时启用。' : '保存好了，演示从 ' + clock(remind()) + ' 开始。',
+  );
+}
+function splitActions(s) {
+  if (B) {
+    s = s
+      .trim()
+      .replace(/^(今晚|今天|我|睡前|准备|要|想|打算|打算先|需要|计划|先|打算去)+/, '')
+      .replace(/再(?=看|读|听|泡|敷|喝|关|放|拉伸|散步|收拾|洗|护|刷|做|去)/g, '，')
+      .replace(/(?:和|并且|然后再|之后再|接着再)(?=洗|护|刷|放|看|读|泡|敷|去|收拾|把)/g, '，')
+      .replace(/(?:^|[，、,。\s])再(?=[^，、,。\s])/g, '，')
+      .replace(/(洗澡|护肤|刷牙|洗脸|看书|放下手机)[ \t]*(?=洗澡|护肤|刷牙|洗脸|看书|放下手机)/g, '$1，')
+      .replace(/[ \t]+/g, '，');
+    if (/^(跟|和)?平时一样[。！]?$/.test(s)) return G.sop;
+  }
+  const list = s
+    .replace(/(然后|而后|接下来|之后|最后|接着|再去|再(?=[刷洗涂护去把换收准备]))/g, '，')
+    .split(/[，、。,;；\n！]+/)
+    .map((a) =>
+      a
+        .trim()
+        .replace(/^(今晚|今天|我|只需要|只想|只|想|打算|要|先|准备去|去)+/, '')
+        .replace(/(就可以睡觉了|就准备睡觉了|然后睡觉|就睡了|就睡觉|一下|了)$/, '')
+        .trim(),
+    )
+    .filter(Boolean);
+  const neg = list.filter((a) => /^(不用|不想|不需要|不|跳过|取消)/.test(a));
+  let positives = list.filter(
+    (a) => !neg.includes(a) && !/^(睡觉|休息|和平时一样|跟平时一样|就这些)$/.test(a),
+  );
+  if (!positives.length && neg.length) positives = G.sop.filter((x) => !neg.some((a) => a.includes(x)));
+  return [...new Set(positives)];
+}
+function steps(list) {
+  if (!list.length) return notify('没有识别到步骤，试试输入“刷牙、洗脸”。');
+  if (list.length > 10 || list.some((t) => t.length > 80))
+    return notify('请把准备事项分成 1 至 10 步，每步不超过 80 字。');
+  N.steps = list.map((text) => ({ text, done: false }));
+  N.idx = 0;
+  jumpTo('confirm');
+}
+function plant() {
+  if (!N.flower) {
+    const m = now(),
+      slot = Math.max(0, timeSlot(clock(Math.max(1200, Math.min(m, 1739)))));
+    const onTime = m < end() + 1,
+      chance = 0.12 + (onTime ? 0.22 : 0) + (N.notes.length || N.reflected ? 0.12 : 0);
+
+    const rare = Math.random() < chance,
+      group = available(slot).filter((f) => f.rare === rare);
+    const f = group[Math.floor(Math.random() * group.length)];
+    N.flower = { name: f.name, slot: f.slot, rare: f.rare, time: clock(m), date: today(), demo: true };
+    N.frozen = m;
+  }
+  N.scene = '';
+  N.draft = '';
+  N.feedback = '';
+  N.kind = '';
+  N.routine = '';
+  N.steps = [];
+  jumpTo('asleep');
+}
+function wake() {
+  if (N.stage !== 'asleep' || !N.flower) return;
+  if (!N.collected) {
+    state.flowers.push({ ...N.flower });
+    if (N.flower.rare) {
+      const g = state.gifts.find((g) => g.name === N.flower.name && g.slot === N.flower.slot);
+      if (g) g.qty++;
+      else state.gifts.push({ name: N.flower.name, slot: N.flower.slot, qty: 1 });
+    }
+    N.collected = true;
+  }
+  jumpTo('morning');
+}
+function resetNight() {
+  if (state.nextGoal) {
+    Object.assign(G, state.nextGoal);
+    delete state.nextGoal;
+  }
+  Object.keys(N).forEach((k) => delete N[k]);
+  Object.assign(N, fresh());
+  jumpTo('home');
+}
+function notesDialog() {
+  modal(
+    heading(N.stage === 'morning' ? '昨晚的星星' : '留给明天') +
+      (N.notes.length
+        ? noteRows(true)
+        : hint('还没有留下事项。把想记住的一句话存在星星里，明早再看。')) +
+      (N.notes.length < 8 && N.stage !== 'morning' ? alt('addNote', '留一件事', 'plus') : '') +
+      button('close', '知道了'),
+  );
+}
+function editor(i = -1) {
+  modal(
+    heading(i < 0 ? '留给明天' : '一颗星，一件事') +
+      memo('明早会看到这句话', '明天从这里开始…', N.notes[i] || '', 3, 'extra') +
+      button('keep:' + i, '保存星星') +
+      alt('notes', '返回'),
+  );
+}
+function storeNote(text, i = -1) {
+  const t = text.trim();
+  if (!t) {
+    notify('可以先写一句，或直接休息。');
+    return false;
+  }
+  if (i >= 0) N.notes[i] = t;
+  else if (!N.notes.includes(t)) {
+    if (N.notes.length >= 8) {
+      notesDialog();
+      return false;
+    }
+    N.notes.push(t);
+  }
+  persist();
+  return true;
+}
+function landing() {
+  N.scene = '';
+  N.draft = '';
+  N.feedback = '';
+  N.kind = '';
+  N.routine = '';
+  N.until = null;
+  jumpTo('land');
+}
+function typePlan(message = '') {
+  const form = $('#typedPlan'),
+    toggle = $('.typeToggle');
+  if (!form) return;
+  const show = message || form.hidden;
+  form.hidden = !show;
+  toggle.setAttribute('aria-expanded', String(Boolean(show)));
+  toggle.innerHTML = glyph('pen') + (show ? '收起文字输入' : '用文字写下安排');
+  $('#voiceStatus').textContent = message;
+  if (show) $('#writing').focus();
+}
+function planResult(text) {
+  N.routine = text;
+  persist();
+  const plan = splitActions(text);
+  if (!plan.length || plan.length > 10 || plan.some((t) => t.length > 80)) {
+    $('#writing').value = text;
+    typePlan('试试用顿号分开，每项最多 80 字，最多 10 项。');
+    return;
+  }
+  steps(plan);
+}
+document.addEventListener('submit', (e) => {
+  if (e.target.id !== 'typedPlan') return;
+  e.preventDefault();
+  stopVoice();
+  planResult($('#writing').value.trim());
+});
+function planVoice(trigger) {
+  if (voice) {
+    voice.stop();
+    return;
+  }
+  const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const fallback = () => typePlan('没听清，可以再说一次，或在下面打字。');
+  if (!Speech) {
+    typePlan('当前浏览器不支持语音，可以在下面打字。');
+    return;
+  }
+  const old = trigger.innerHTML,
+    status = $('#voiceStatus');
+  let rec;
+  const active = () =>
+    voice === rec && trigger.isConnected && page === 'tonight' && N.stage === 'routine';
+  function release() {
+    if (voice === rec) voice = null;
+    trigger.innerHTML = old;
+    trigger.removeAttribute('aria-pressed');
+    status.textContent = '';
+  }
+  try {
+    rec = voice = new Speech();
+    rec.lang = 'zh-CN';
+    rec.interimResults = false;
+    rec.continuous = false;
+    trigger.innerHTML = glyph('mic') + '正在听，点一下结束';
+    trigger.setAttribute('aria-pressed', 'true');
+    status.textContent = '说说今晚睡前想做的事';
+    rec.onresult = (e) => {
+      if (!active()) return;
+      const spoken = Array.from(e.results, (r) => r[0].transcript)
+        .join('，')
+        .trim();
+      release();
+      if (!spoken) return fallback();
+      planResult(spoken);
+    };
+    rec.onerror = (e) => {
+      if (!active()) return;
+      release();
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed')
+        typePlan('没有获得语音权限，可以在下面打字。');
+      else fallback();
+    };
+    rec.onend = () => {
+      if (active()) {
+        release();
+        fallback();
+      }
+    };
+    rec.start();
+  } catch {
+    release();
+    fallback();
+  }
+}
+let voice = null;
+function stopVoice() {
+  if (!voice) return;
+  const last = voice;
+  voice = null;
+  try {
+    last.abort();
+  } catch {}
+  const trigger = $('[data-do="planVoice"]');
+  if (trigger) {
+    trigger.innerHTML = glyph('mic') + '语音说一句';
+    trigger.removeAttribute('aria-pressed');
+    $('#voiceStatus').textContent = '';
+  }
+}
+if (B)
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (voice && e.target.closest('header, [data-do="notes"], [data-do^="edit:"]')) stopVoice();
+    },
+    true,
+  );
+function listen(id, trigger) {
+  if (voice) {
+    voice.stop();
+    return;
+  }
+  const target = get(id),
+    Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const fail = () => {
+    target.placeholder = '语音暂不可用，可以在这里打字。';
+    target.focus();
+    notify('语音暂不可用，请直接打字。');
+  };
+  if (!Speech) return fail();
+  try {
+    const rec = (voice = new Speech());
+    rec.lang = 'zh-CN';
+    rec.interimResults = false;
+    const previous = trigger.innerHTML;
+    trigger.textContent = '正在听 · 停止';
+    rec.onresult = (e) => {
+      if (voice !== rec || !target.isConnected) return;
+      target.value = (target.value + e.results[0][0].transcript).slice(0, 480);
+      target.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    rec.onerror = () => {
+      if (voice === rec) fail();
+    };
+    rec.onend = () => {
+      if (voice === rec) voice = null;
+      trigger.innerHTML = previous;
+    };
+    rec.start();
+  } catch {
+    voice = null;
+    trigger.textContent = '说一句';
+    fail();
+  }
+}
+document.addEventListener('input', (e) => {
+  const el = e.target;
+  if (el.hasAttribute('data-row')) N.steps[+el.dataset.row].text = el.value;
+  if (el.dataset.untouched) el.dataset.untouched = 'no';
+  if (el.id === 'writing') {
+    if (N.stage === 'routine') N.routine = el.value;
+    else if (N.stage === 'reframe') N.feedback = el.value;
+    else N.draft = el.value;
+  }
+  if (el.id === 'affirmation') N.kind = el.value;
+  if (guide.contains(el)) persist();
+});
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-do],[data-target]');
+  if (!btn) return;
+  if (btn.dataset.target) return go(btn.dataset.target);
+  const [a, k] = btn.dataset.do.split(':'),
+    i = Number(k),
+    value = () => $('#writing')?.value.trim() || '';
+  if (a !== 'sleep' && checkTime()) return;
+  switch (a) {
+    case 'demo':
+      return demo();
+    case 'settings':
+      return settings();
+    case 'prefsSave':
+      return savePrefs();
+    case 'close':
+      return modalClose();
+    case 'typePlan':
+      stopVoice();
+      return typePlan();
+    case 'planVoice':
+      return planVoice(btn);
+    case 'mic':
+      return listen(k, btn);
+    case 'restart':
+      return N.notes.length
+        ? modal(
+            heading('重新体验一晚？', '这会清空本轮星笺。已收获的花和睡眠设置会保留。') +
+              button('reset', '清空星笺，重新开始') +
+              alt('close', '取消'),
+          )
+        : resetNight();
+    case 'reset':
+      return resetNight();
+    case 'back': {
+      let v = N.trail.pop() || 'home';
+      if (['block', 'work', 'wait', 'stop'].includes(v) && N.stopped) v = 'scenes';
+      if (['home', 'prepare', 'scenes'].includes(v)) {
+        N.scene = '';
+        N.until = null;
+        N.draft = '';
+      }
+      return jumpTo(v, true);
+    }
+    case 'sleep':
+      return plant();
+    case 'wake':
+      return wake();
+    case 'garden':
+      return go('garden');
+    case 'exit':
+      return modal(
+        heading('需要暂时用手机吗？', '种子会留在这里。处理好事情后，随时可以继续休息。') +
+          button('close', '继续休息') +
+          alt('wake', '已经起床，恢复使用'),
+      );
+    case 'prepare':
+    case 'routine':
+    case 'scenes':
+    case 'why':
+      return jumpTo(a);
+    case 'usual':
+      return steps(G.sop);
+    case 'parse':
+      return steps(splitActions(value()));
+    case 'drop':
+      N.steps.splice(i, 1);
+      persist();
+      return renderFlow();
+    case 'append':
+      N.steps.push({ text: '', done: false });
+      persist();
+      renderFlow();
+      return $$('[data-row]').at(-1).focus();
+    case 'begin':
+      N.steps = N.steps.filter((s) => s.text.trim());
+      N.idx = 0;
+      return jumpTo(N.steps.length ? 'walk' : 'ready');
+    case 'node':
+      N.idx = i;
+      persist();
+      return renderFlow();
+    case 'change':
+      return jumpTo('confirm');
+    case 'skip':
+    case 'done':
+      N.steps[N.idx].done = a === 'done';
+      N.idx++;
+      if (N.idx >= N.steps.length) {
+        N.idx = N.steps.length - 1;
+        return jumpTo('ready');
+      }
+      persist();
+      return renderFlow();
+    case 'scene':
+      N.scene = i === 0 ? 'unfinished' : 'unproductive';
+      N.draft = '';
+      N.block = null;
+      N.feedback = '';
+      N.kind = '';
+      if (!i) {
+        if (N.stopped || now() >= start()) {
+          N.stopped = true;
+          N.scene = '';
+          return jumpTo('stop');
+        }
+        return jumpTo('block');
+      }
+      return jumpTo('why');
+    case 'block':
+    case 'write':
+      N.block = i || 0;
+      return jumpTo('work');
+    case 'target':
+      return forward(start());
+    case 'late':
+      return forward(end() + 15);
+    case 'wait':
+      N.until = Math.min(now() + 10, start());
+      return jumpTo('wait');
+    case 'fast':
+      return forward(N.until);
+    case 'stopNow':
+      N.until = null;
+      N.block ??= 0;
+      return jumpTo('work');
+    case 'short':
+      N.kind = reasons[N.reason][3];
+      N.reflected = true;
+      N.draft = nextAction();
+      return jumpTo('post');
+    case 'long':
+      N.longForm = true;
+      renderFlow();
+      return;
+    case 'reason':
+      N.longForm = false;
+      N.reason = i;
+      N.feedback = '';
+      N.kind = '';
+      N.draft = '';
+      return jumpTo('reframe');
+    case 'affirm':
+      N.feedback = value();
+      return jumpTo('affirm');
+    case 'suggest':
+      N.kind = $('#affirmation').value.trim();
+      N.reflected = true;
+      return jumpTo('suggest');
+    case 'landing':
+      return landing();
+    case 'saveSleep':
+      if (value() && !storeNote(value())) return;
+      return plant();
+    case 'save':
+      if (!value()) return notify('先留一句话，或者选择直接休息。');
+      if (B) {
+        N.draft = value();
+        return jumpTo('post');
+      }
+      if (storeNote(value())) landing();
+      return;
+    case 'revise':
+      N.trail.pop();
+      return jumpTo(N.scene === 'unfinished' ? 'work' : 'suggest', true);
+    case 'post':
+      if (storeNote(N.draft)) landing();
+      return;
+    case 'notes':
+      return notesDialog();
+    case 'addNote':
+      return editor();
+    case 'edit':
+      return editor(i);
+    case 'remove':
+      N.notes.splice(i, 1);
+      persist();
+      backdrop();
+      if (['land', 'morning'].includes(N.stage)) renderFlow();
+      return notesDialog();
+    case 'keep':
+      if (!get('extra').value.trim()) {
+        get('extra').placeholder = '写下一句话再保存';
+        return get('extra').focus();
+      }
+      if (storeNote(get('extra').value, i)) {
+        modalClose();
+        backdrop();
+        if (['land', 'morning'].includes(N.stage)) renderFlow();
+        notify('星星已保存。');
+      }
+      return;
+  }
+});
+window.SleepTightFlow = {
+  getState: () => structuredClone(N),
+  sceneIds: ['unfinished', 'unproductive', 'tomorrow_anxiety', 'scrolling', 'low_mood'],
+};
+go('tonight');
+checkTime();
+setInterval(checkTime, 500);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) checkTime();
+});
+window.addEventListener('pageshow', checkTime);
+window.addEventListener('resize', backdrop);
