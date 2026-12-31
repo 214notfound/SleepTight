@@ -31,5 +31,5 @@ createServer(async(req,res)=>{
     const body=await readFile(new URL('./build/'+file,import.meta.url))
     res.writeHead(200,{'Content-Type':types[file.split('.')[1]]}).end(body)
   }catch{res.writeHead(req.method==='POST'?400:404).end()}
-}).listen(port,process.env.HOST||'127.0.0.1',()=>console.log('SleepTight v0.3 http://127.0.0.1:'+port))
+}).listen(port,process.env.HOST||'127.0.0.1',()=>console.log('SleepTight V1.1 http://127.0.0.1:'+port))
 
