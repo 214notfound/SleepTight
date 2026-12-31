@@ -139,7 +139,7 @@ function taskEntry() {
     button('taskSample','试试示例','sample','play')+'</div></div>'+
     '<div id="voiceStatus" role="status"></div>'+
     '<div class="taskHint">'+glyph('star')+'<span>一件事，一颗星。明早醒来，再接着做。</span></div>'+
-    '<button class="btn" data-do="parseTasks" '+(!N.draft.trim()?'hidden':'')+'>看看明天的清单'+glyph('arrow')+'</button>'+
+    '<button class="btn" data-do="parseTasks" '+(!N.draft.trim()?'hidden':'')+'>把它们变成星星'+glyph('arrow')+'</button>'+
     (N.stopped ? '<p class="cutoff">已经到 '+G.start+' 了。事情重要，身体也重要，今晚就先停在这里。</p>' : '');
 }
 function reviewTasks(raw) {
@@ -148,26 +148,20 @@ function reviewTasks(raw) {
     $('#voiceStatus').textContent='还没听到具体的事，可以再说一次，或直接写下来。';
     return;
   }
-  N.draft = raw;
-  N.pending = list.map(text => ({text}));
-  jumpTo('tasks');
+  saveStars(list);
+  landing();
 }
-function taskReview() {
-  return heading('明天就这几件事，对吗？','可以改一改，或删掉不想带到明天的事。')+
-    '<div id="taskList">'+editRows(N.pending,true)+'</div>'+
-    alt('addTask','再加一件','plus')+
-    button('light',N.pending.length ? (N.pending.length===1?'把它变成星星':'把它们变成星星') : '今晚就到这里','btn',N.pending.length?'star':'moon')+
-    (N.stopped?'<p class="cutoff">到睡觉时间了。记好这几件事，就先休息吧。</p>':'');
-}
-function commitTasks() {
-  // The review page is the full list, not a delta against earlier nights.
-  const list=N.pending.map(item=>item.text.trim()).filter(Boolean);
-  if (!list.length && N.pending.length) return false;
-  N.notes=[...new Set(list)];
+function saveStars(list) {
+  N.notes=[...new Set(list.map(t=>t.trim()).filter(Boolean))];
   N.completedNotes=[];
   N.pending=[];
-  N.starBatch=N.notes.length>0;
-  return true;
+  N.starBatch=true;
+}
+// Resume unfinished review screens from older builds on the star page.
+if (N.stage==='tasks') {
+  saveStars(N.pending.map(item=>item.text));
+  Object.assign(N,{stage:'land',trail:[],draft:'',scene:''});
+  persist();
 }
 function nightSky() {
   const n=N.notes.length;
@@ -176,8 +170,9 @@ function nightSky() {
   coords.map(([x,y],i)=>'<button type="button" style="left:'+x+'%;top:'+y+'%;--i:'+i+'" data-do="edit:'+i+'" title="'+esc(N.notes[i])+'" aria-label="第'+(i+1)+'颗星，'+esc(N.notes[i])+'">'+glyph('star')+'</button>').join('')+'</div></div>';
 }
 function starLanding() {
-  return nightSky()+heading(N.notes.length+' 颗星，替你记好了。','明早醒来，这些事会和花一起出现。')+
+  return (N.notes.length ? nightSky()+heading(N.notes.length+' 颗星，替你记好了。','明早醒来，这些事会和花一起出现。') : heading('今晚就到这里。','没有要记的事，也可以安心休息。'))+
     '<div class="starNotes">'+N.notes.map((t,i)=>button('edit:'+i,glyph('star')+'<span>'+esc(t)+'</span>'+glyph('pen'),'starNote')).join('')+'</div>'+
+    (N.notes.length<8?alt('addNote','再加一件','plus'):'')+
     button('sleep','🌙安心入睡')+alt('routine','进入我的睡前仪式','leaf');
 }
 
@@ -241,7 +236,6 @@ function current(){
     case 'focusDone':return focusFinished();
     case 'work':
  case 'stop':return taskEntry();
- case 'tasks':return taskReview();
  case 'wait':return focusCountdown();
     case 'why':return tag('今天在瞎忙','heart')+heading(sceneIntro,B?'挑一句就好，不用解释。':'没做完想做的事，或者没顾上自己，都可以在这里说。')+reasons.map((t,i)=>jump('reason:'+i,t[B?1:0])).join('');
  case 'reframe':
@@ -250,7 +244,7 @@ function current(){
  case 'affirm':return tag('对自己说','heart')+heading(B?'这句话，你愿意送给自己吗？':'这样看今天，贴切吗？')+(N.feedback?`<p class="caption">你说 “${esc(N.feedback)}”</p>`:'')+`<p class="desc" id="reflection">${B?'不用勉强自己乐观，改成你认同的话就好。':'一件事没如愿，不用给一整天打分。'}</p><textarea id="affirmation" aria-label="给自己的话" data-untouched="yes" maxlength="200" rows="3">${esc(N.kind||r[3])}</textarea>`+button('suggest','这句可以，看看明天能怎么做')+alt('landing','说到这里就够了')+alt('why','不太对，换个原因');
  case 'suggest':return tag(B?'明早拆开的信':'明天，只试一步','sprout')+heading(B?'想给明天留哪一句？':'有哪一步，你愿意试试？')+`<p id="reflection" class="desc">${N.kind?esc(N.kind):'只留一个自己愿意尝试的小动作。'}</p>`+memo('给明天的小建议，可以改','明天，我想…',N.draft||nextAction(),3).replace('id="writing" maxlength','id="writing" data-untouched="yes" maxlength')+button('save',B?'把信挂到星空':'把这一步存成星星','btn','star')+alt('landing','明天再决定');
  case 'post':return tag('星光来信','star')+heading('点亮它，明早见。')+button('post',glyph('star')+'<span>'+esc(N.draft)+'</span><small>点亮星星</small>','sendstar')+alt('revise','改一改','pen');
- case 'land':if(N.starBatch&&N.notes.length)return starLanding();return tag(N.notes.length?'星星已经亮了':'今晚到这里','star')+heading(N.notes.length?(B?'信封好了，明早见。':'已经替你记下了。'):'今天不必圆满。',N.notes.length?'早上恢复使用时，会和新开的花一起出现。':'今晚不用再给自己安排任何事。')+(N.notes.length?`<div class="sheet">${noteRows()}</div>`+alt('notes','查看或修改星星','pen'):'')+sleep()+alt('routine',B?'进入我的睡前仪式':'我还需要睡前准备')+(N.notes.length?alt('addNote','再留一件事','plus'):'');
+ case 'land':if(N.starBatch)return starLanding();return tag(N.notes.length?'星星已经亮了':'今晚到这里','star')+heading(N.notes.length?(B?'信封好了，明早见。':'已经替你记下了。'):'今天不必圆满。',N.notes.length?'早上恢复使用时，会和新开的花一起出现。':'今晚不用再给自己安排任何事。')+(N.notes.length?`<div class="sheet">${noteRows()}</div>`+alt('notes','查看或修改星星','pen'):'')+sleep()+alt('routine',B?'进入我的睡前仪式':'我还需要睡前准备')+(N.notes.length?alt('addNote','再留一件事','plus'):'');
  case 'asleep':return `<div class="nightend">
    <div class="sleepWish"><div class="inscription" lang="en"><i></i>Sleep tight<i></i></div>
    <h1>晚安，花种已入土。</h1><p>现在可以放下手机了。</p></div>
@@ -355,11 +349,6 @@ function checkTime() {
     N.stopped = true;
     N.until = null;
     persist();
-    if (N.stage==='tasks') {
-      modalClose();
-      renderFlow();
-      return true;
-    }
     if (voice && N.stage==='work') {
       const captured=voice;
       $('#voiceStatus').textContent='到休息时间了，先把刚才说的记下来。';
@@ -460,7 +449,9 @@ function notesDialog(){
  (N.notes.length<8&&N.stage!=='morning'?alt('addNote','留一件事','plus'):'')+button('close','知道了'))
 }
 function editor(i=-1){
- modal(heading(i<0?'留给明天':'一颗星，一件事')+memo('明早会看到这句话','明天从这里开始…',N.notes[i]||'',3,'extra')+button('keep:'+i,'保存星星')+alt('notes','返回'))
+ const stars=N.stage==='land' && N.starBatch;
+ modal(heading(i<0?'留给明天':'一颗星，一件事')+memo('明早会看到这句话','明天从这里开始…',N.notes[i]||'',3,'extra').replace('maxlength="480"','maxlength="1200"')+button('keep:'+i,'保存星星')+
+   (stars && i>=0?alt('remove:'+i,'删除这件事'):'')+alt(stars?'close':'notes','返回'))
 }
 function storeNote(text, i = -1) {
   const t = text.trim();
@@ -686,8 +677,7 @@ document.addEventListener('input', (e) => {
     updateFocusInfo();
   }
   if (el.hasAttribute('data-row')) {
-    if (N.stage==='tasks') N.pending[+el.dataset.row].text=el.value;
-    else N.steps[+el.dataset.row].text=el.value;
+    N.steps[+el.dataset.row].text=el.value;
   }
   if (el.dataset.untouched) el.dataset.untouched = 'no';
   if (el.id === 'writing') {
@@ -731,21 +721,6 @@ document.addEventListener('click', (e) => {
       return;
     case 'parseTasks':
       return reviewTasks(value());
-    case 'addTask':
-      N.pending.push({text:''});
-      persist();
-      renderFlow();
-      return $$('[data-row]').at(-1).focus();
-    case 'dropTask':
-      N.pending.splice(i,1);
-      persist();
-      return renderFlow();
-    case 'light':
-      if(!commitTasks()) {
-        notify('留下一件事，或直接去睡觉。');
-        return $('[data-row]').focus();
-      }
-      return landing();
     case 'planVoice':
       return planVoice(btn);
     case 'mic':
@@ -762,11 +737,7 @@ document.addEventListener('click', (e) => {
       return resetNight();
     case 'back': {
       let v = N.trail.pop() || 'home';
-      if (N.stage==='tasks') {
-        N.draft=N.pending.map(x=>x.text.trim()).filter(Boolean).join('，');
-        N.pending=[];
-        v=N.stopped?'stop':'work';
-      } else if (['work','wait','stop'].includes(v) && N.stopped) v='scenes';
+      if (['work','wait','stop'].includes(v) && N.stopped) v='scenes';
       if (['home', 'scenes'].includes(v)) {
         N.scene = '';
         N.until = null;
@@ -775,10 +746,9 @@ document.addEventListener('click', (e) => {
       return jumpTo(v, true);
     }
     case 'sleep':
-      if (N.stage==='tasks') commitTasks();
-      else if (isCapture() && value()) {
-        N.pending=splitTomorrow(value()).map(text=>({text}));
-        commitTasks();
+      if (isCapture() && value()) {
+        const list=splitTomorrow(value());
+        if(list.length) saveStars(list);
       }
       return plant();
     case 'wake':
@@ -928,6 +898,7 @@ document.addEventListener('click', (e) => {
       persist();
       backdrop();
       if (['land', 'morning'].includes(N.stage)) renderFlow();
+      if(N.stage==='land' && N.starBatch) return modalClose();
       return notesDialog();
     case 'keep':
       if (!get('extra').value.trim()) {
