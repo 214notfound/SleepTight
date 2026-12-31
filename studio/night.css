@@ -447,11 +447,8 @@ button:active:not(:disabled){transform:none}
 }
 /* One last task before bed */
 .B[data-step=workChoice] #guide h1{font-size:clamp(19px,5.1vw,24px);text-wrap:balance}
-.focusLabel{display:flex;align-items:center;gap:8px;font-weight:550;margin:20px 0 10px}
-.focusLabel small{font-size:12px;color:var(--muted);font-weight:400}
-#focusTask,.focusTimes>*{background:var(--paper);border:1px solid var(--line);border-radius:14px;color:var(--ink)}
-#focusTask{width:100%;padding:13px;font-size:16px}
-.focusTimes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.focusTimes>*{background:var(--paper);border:1px solid var(--line);border-radius:14px;color:var(--ink)}
+.focusTimes{margin-top:22px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
 .focusTimes>*{display:flex;align-items:center;justify-content:center;min-height:46px;padding:0;font-size:14px}
 .focusTimes button[aria-pressed=true],.focusTimes label:focus-within,.focusTimes label:has(input:not(:placeholder-shown)){
   color:var(--accent);border-color:var(--accent);background:var(--soft);font-weight:600
@@ -459,16 +456,12 @@ button:active:not(:disabled){transform:none}
 .focusTimes #customMinutes{width:2.4em;min-width:0;padding:0;background:transparent;color:inherit;border:0;font-size:16px;text-align:center;outline:none}
 #focusInfo{color:var(--muted);margin:13px 0 20px;font-size:13px;line-height:1.7}
 [data-do=startFocus]:disabled{opacity:.55}
-.focusSubject{display:flex;align-items:center;gap:8px;color:var(--accent);overflow-wrap:anywhere;line-height:1.6}
 .B #remaining{font-variant-numeric:tabular-nums;font-size:clamp(44px,11vw,54px);line-height:1.2;margin:20px 0 24px;letter-spacing:.02em}
 @media(max-width:365px){.focusTimes{gap:4px}.focusTimes>*{font-size:13px;border-radius:11px}.focusTimes #customMinutes{width:2.1em}}
 .focusTimes #customMinutes:placeholder-shown{width:100%}
 .focusTimes #customMinutes:placeholder-shown+span{display:none}
 .focusTimes #customMinutes::placeholder{font-size:14px;color:var(--muted);opacity:1}
-#focusTask:focus{outline:2px solid var(--accent);outline-offset:1px}
 @media(max-width:730px) and (max-height:720px){
-  .B[data-step=focus] #guide h1+.desc{margin:4px 0 8px}
-  .B[data-step=focus] .focusLabel{margin:10px 0 6px}
   .B[data-step=focus] #focusInfo{margin:9px 0 10px}
   .B[data-step=focus] #guide{padding:12px 14px 16px}
 }

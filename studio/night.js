@@ -250,11 +250,8 @@ function current(){
 // The timer shares the night's absolute clock, including midnight and time spent away.
 function focusSetup() {
   const duration=N.focusMinutes ?? 10;
-  return heading('只专注这一件事。','选一段时间，到点就收尾。')+
-    '<label class="focusLabel" for="focusTask">想把哪件事做完？<small>选填</small></label>'+
-    '<input type="text" id="focusTask" maxlength="80" placeholder="比如，改完方案的最后一页" value="'+esc(N.focusTask||'')+'">'+
-    '<div class="focusLabel" id="focusLabel">再做多久？</div>'+
-    '<div class="focusTimes" role="group" aria-labelledby="focusLabel">'+
+  return heading('再做多久？')+
+    '<div class="focusTimes" role="group" aria-label="专注时长">'+
     [5,10,15].map(m=>'<button data-do="minutes:'+m+'" aria-pressed="'+(duration===m)+'">'+m+' 分钟</button>').join('')+
     '<label><input type="text" inputmode="numeric" maxlength="2" id="customMinutes" aria-label="自定义分钟数" placeholder="自定义" value="'+([5,10,15].includes(duration)?'':duration||'')+'"><span>分</span></label></div>'+
     '<p id="focusInfo" role="status"></p>'+button('startFocus','开始专注','btn','clock');
@@ -271,7 +268,6 @@ function updateFocusInfo() {
 }
 function focusCountdown() {
   return heading('做到这里，就停下来。','给自己留到 '+clock(N.until)+'。到点就休息，没做完的可以留到明天。')+
-    (N.focusTask?'<div class="focusSubject">'+glyph('leaf')+'<span>'+esc(N.focusTask)+'</span></div>':'')+
     '<div class="bigclock" role="timer" aria-label="剩余时间" id="remaining"></div>'+
     button('stopNow','现在就收尾')+
     alt('fast','演示 · 快进到 '+clock(N.until),'play')+
@@ -417,7 +413,7 @@ function steps(list){
  N.steps=list.map(text=>({text,done:false}));N.idx=0;jumpTo('confirm')
 }
 function plant(){
- N.until=null;N.focusTask="";delete N.focusMinutes;
+ N.until=null;delete N.focusMinutes;
  if(!N.flower){
  const m=now(), slot=Math.max(0,timeSlot(clock(Math.max(1200,Math.min(m,1739)))));
  const onTime=m<end()+1, chance=.12+(onTime?.22:0)+((N.notes.length||N.reflected) ? .12 : 0);
@@ -661,7 +657,6 @@ function listen(id, trigger) {
 }
 document.addEventListener('input', (e) => {
   const el = e.target;
-  if (el.id==='focusTask') N.focusTask=el.value;
   if (el.id==='customMinutes') {
     N.focusMinutes=/^[0-9]{1,2}$/.test(el.value)?Number(el.value):0;
     $$('.focusTimes button').forEach(b=>b.setAttribute('aria-pressed','false'));
@@ -850,7 +845,6 @@ document.addEventListener('click', (e) => {
     case 'startFocus': {
       const duration=N.focusMinutes ?? 10;
       if (!Number.isInteger(duration)||duration<1||duration>60) return;
-      N.focusTask=$('#focusTask').value.trim();
       N.until=Math.min(now()+duration,start());
       return jumpTo('wait');
     }
@@ -859,7 +853,6 @@ document.addEventListener('click', (e) => {
     case 'stopNow':
       return plant();
     case 'saveRest':
-      if (!N.draft) N.draft=(N.focusTask||'').trim();
       return jumpTo(N.stopped?'stop':'work');
     case 'short':
       N.kind = reasons[N.reason][3];
